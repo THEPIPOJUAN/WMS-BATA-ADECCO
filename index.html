@@ -2100,7 +2100,7 @@ body.v38-tv{--ui:1.25}
     </div>
         <div id="view-reppend" class="viewsection">
       <section class="opsum"><div class="h">REPORTE DE PENDIENTES</div>
-        <div class="mod-note">Sale de las Corridas de Olas guardadas (PEND-STOCK-RUTA) y de la producción cargada. <b>Pendiente semanas anteriores</b> = foto del lunes (no se descuenta producción); cada día se suma lo <b>prescrito</b> de la semana actual, tomado de PRESCRIPCIONES SEMANALES por fecha de correo (Calzado, Accesorios e Insumos; Uniforme y Acrílico cuentan como Accesorios). <b>Evolutivo</b> = pendiente general menos lo atendido en picking. Pickers: se cuentan los que trabajaron al menos 70% de la jornada (7.5 h).</div>
+        <div class="mod-note">Sale de las Corridas de Olas guardadas (PEND-STOCK-RUTA) y de la producción cargada. <b>Pendiente semanas anteriores</b> = foto del lunes (no se descuenta producción); cada día se suma lo <b>prescrito</b> de la semana actual, tomado de PRESCRIPCIONES SEMANALES por fecha de correo (Calzado, Accesorios e Insumos; Uniforme y Acrílico cuentan como Accesorios). La semana va de lunes a domingo: el correo del viernes se atiende la semana siguiente y la producción se cuenta de lunes a domingo, también en fin de semana. <b>Evolutivo</b> = pendiente general menos lo atendido en picking. Pickers: se cuentan los que trabajaron al menos 70% de la jornada (7.5 h).</div>
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Fecha de corte (AM)</b><select id="rpFecha" class="pdetsel"></select><button class="btn" id="rpRefresh" type="button">↻ Actualizar</button><button class="btn" id="rpXls" type="button">⬇ Descargar Excel</button><button class="btn" id="rpPdf" type="button">⬇ Descargar PDF</button><button class="btn" id="rpJpg" type="button">⬇ Descargar JPG</button></div>
         <div id="rpBody"></div>
       </section>
@@ -8222,7 +8222,10 @@ function prodList(rows,tx,from,to,incl){const s=new Set();rows.forEach(r=>{if((r
 async function calc(F,dates,getPW,rows,PR){
   const ds=dates.filter(d=>d<=F).sort();if(!ds.length)return {err:'No hay Corrida de Olas hasta esa fecha.'};
   const pwF=await getPW(F);if(!pwF)return {err:'La corrida de olas del '+F+' no tiene su detalle en este equipo. Súbela de nuevo en CORRIDA DE OLAS.'};
-  const cur=curWeek(pwF);if(cur==null)return {err:'No se encontró la semana actual en la corrida de olas.'};
+  // semana actual = la semana de trabajo (lunes a domingo) que contiene la fecha de corte: el correo del viernes se atiende la semana siguiente,
+  // así que viernes, sábado y domingo siguen siendo de la misma semana y muestran su producción completa
+  const cw=curWeek(pwF);let cur=isoWeek(utc(F));if(cw!=null){const dd=(cw-cur+53)%53;if(dd>1&&dd<52)cur=cw;}   // si la numeración no coincide (cambio de año), se usa la de la corrida
+  if(cur==null||isNaN(cur))return {err:'No se encontró la semana actual en la corrida de olas.'};
   const mon=monOfWeek(F,cur),monIso=iso(mon);
   const win=ds.filter(d=>d>=monIso);const photo=win.length?win[0]:F;
   const pwP=await getPW(photo)||pwF;
@@ -8233,7 +8236,8 @@ async function calc(F,dates,getPW,rows,PR){
   // prescrito de la semana actual: sale del módulo PRESCRIPCIONES SEMANALES (fecha del correo, viernes a jueves)
   const PL=Array.isArray(PR)?PR:[],byD={},unk={},wd7={};CORREO.forEach(d=>{wd7[iso(mon+OFF[d]*DAY)]=1;});
   PL.forEach(r=>{if(!r||!r.d)return;const c=etqCat(r.etiqueta),q=Number(r.cant)||0,o=byD[r.d]||(byD[r.d]=zero());o[c]+=q;if(c==='OTROS'&&wd7[r.d]){const e=String(r.etiqueta||'').trim()||'(vacía)';unk[e]=(unk[e]||0)+q;}});
-  const presc=[];CORREO.forEach(d=>{const dt=mon+OFF[d]*DAY,k=iso(dt),o=byD[k];if(!o)return;const t=sumO(o);if(t>0)presc.push({d,date:dt,cat:o,tot:t,snap:k});});
+  const presc=[];CORREO.forEach(d=>{const dt=mon+OFF[d]*DAY,k=iso(dt),o=byD[k];if(!o||k>F)return;   // no se cuentan correos posteriores a la fecha de corte
+  const t=sumO(o);if(t>0)presc.push({d,date:dt,cat:o,tot:t,snap:k});});
   const tot=addO(addO(zero(),base),presc.reduce((q,x)=>addO(q,x.cat),zero()));
   const lastDay=presc.length?presc[presc.length-1].date:mon;
   // producción
