@@ -6322,10 +6322,11 @@ function catCode(s){const v=nrm(s);if(v.startsWith('CALZ'))return 'CALZ';if(v.st
 window.MAESTRO=window.MAESTRO||[];window.MAESTRO_MAP={};
 window.masterCat=s=>window.MAESTRO_MAP[sk(s)]||window.MAESTRO_MAP[sk(s).slice(0,7)]||'';
 function rebuild(){const m={};window.MAESTRO.forEach(r=>{const c=catCode(r.cat);if(c)m[sk(r.sku)]=c;});window.MAESTRO_MAP=m;}
+window.maestroCols=function(){const H=[],seen={};(window.MAESTRO||[]).forEach(r=>{if(r.x)for(const h in r.x)if(!seen[h]){seen[h]=1;H.push(h);}});return H;};
 window.renderMaestro=function(){rebuild();const t=$$('maestroTable');if(!t)return;
  const q=nrm($$('mSearch')?$$('mSearch').value:'');
- const all=window.MAESTRO.filter(r=>!q||nrm([r.sku,NAME[catCode(r.cat)]||r.cat,r.desc,r.gender,r.marca,r.colec].join(' ')).includes(q)),L=all.slice(0,400);
- t.innerHTML='<tr><th>SKU</th><th>Categoría</th><th class="name">Descripción</th><th>Gender RIMS</th><th>MarcaStd</th><th>Colección PO</th><th></th></tr>'+L.map(r=>'<tr><td>'+esc(r.sku)+'</td><td>'+esc(NAME[catCode(r.cat)]||r.cat)+'</td><td class="name">'+esc(r.desc)+'</td><td>'+esc(r.gender||'')+'</td><td>'+esc(r.marca||'')+'</td><td>'+esc(r.colec||'')+'</td><td><button class="mini-btn" data-e="'+esc(r.sku)+'">Editar</button><button class="mini-btn" data-d="'+esc(r.sku)+'">Eliminar</button></td></tr>').join('')+(all.length>L.length?'<tr><td colspan="4">Se muestran 400 de '+all.length.toLocaleString('es-PE')+'. Usa el buscador para ver más.</td></tr>':'');
+ const HC=window.maestroCols(),all=window.MAESTRO.filter(r=>!q||nrm([r.sku,NAME[catCode(r.cat)]||r.cat,r.desc,r.gender,r.marca,r.colec].concat(Object.values(r.x||{})).join(' ')).includes(q)),L=all.slice(0,400);
+ t.innerHTML=(HC.length?'<tr><th>SKU</th><th>Categoría</th>'+HC.map(h=>'<th>'+esc(h)+'</th>').join('')+'<th></th></tr>':'<tr><th>SKU</th><th>Categoría</th><th class="name">Descripción</th><th>Gender RIMS</th><th>MarcaStd</th><th>Colección PO</th><th></th></tr>')+L.map(r=>HC.length?'<tr><td>'+esc(r.sku)+'</td><td>'+esc(NAME[catCode(r.cat)]||r.cat)+'</td>'+HC.map(h=>'<td>'+esc((r.x&&r.x[h]!==undefined)?r.x[h]:'')+'</td>').join('')+'<td><button class="mini-btn" data-e="'+esc(r.sku)+'">Editar</button><button class="mini-btn" data-d="'+esc(r.sku)+'">Eliminar</button></td></tr>':'<tr><td>'+esc(r.sku)+'</td><td>'+esc(NAME[catCode(r.cat)]||r.cat)+'</td><td class="name">'+esc(r.desc)+'</td><td>'+esc(r.gender||'')+'</td><td>'+esc(r.marca||'')+'</td><td>'+esc(r.colec||'')+'</td><td><button class="mini-btn" data-e="'+esc(r.sku)+'">Editar</button><button class="mini-btn" data-d="'+esc(r.sku)+'">Eliminar</button></td></tr>').join('')+(all.length>L.length?'<tr><td colspan="4">Se muestran 400 de '+all.length.toLocaleString('es-PE')+'. Usa el buscador para ver más.</td></tr>':'');
  const n=k=>window.MAESTRO.filter(r=>catCode(r.cat)===k).length;
  const m=window.MAESTRO.length?'Maestro SKU: '+window.MAESTRO.length.toLocaleString('es-PE')+' (Calzado '+n('CALZ')+' · Accesorio '+n('ACC')+' · Insumo '+n('INSUMO')+' · Materiales '+n('MATERIALES')+')':'Sin maestro SKU cargado.';
  ['maestroStatus','maestroStatus2'].forEach(i=>{if($$(i))$$(i).textContent=m;});};
@@ -6335,15 +6336,15 @@ function catFromAny(v,code){
  if(x==='NON COMMERCIAL')return k.length===5?'MATERIALES':(k[0]==='9'?'INSUMO':'');
  return '';}
 function parseMaestro(rows){
- let hi=-1,iS=-1,iC=-1,iD=-1,iG=-1,iM=-1,iO=-1;
+ let hi=-1,iS=-1,iC=-1,iD=-1,iG=-1,iM=-1,iO=-1,iR=-1,HN=[];
  for(let i=0;i<Math.min(rows.length,20)&&hi<0;i++){const H=Array.from(rows[i]||[],v=>nrm(v));
   const s=H.findIndex(x=>['SKU','CODARTICULO','CODIGO','CODIGO SKU','CODIGO DE ARTICULO','CODIGO ARTICULO','COD ARTICULO','COD SKU','ARTICULO','ITEM'].includes(x));
   let c=H.findIndex(x=>x.startsWith('CATEGORIA')||x==='CAT');if(c<0)c=H.findIndex(x=>x==='G. GENDER');
-  if(s>=0&&c>=0){hi=i;iS=s;iC=c;iD=H.findIndex(x=>x==='SUBCATEGORY RIMS'||x.startsWith('DESCRIP')||x==='NOMBRE');
-   iG=H.findIndex(x=>x==='GENDER RIMS'||x==='GENDER');iM=H.findIndex(x=>x==='MARCASTD'||x==='MARCA STD'||x==='MARCA');iO=H.findIndex(x=>x==='COLECCION PO'||x==='COLECCION');}}
+  if(s>=0&&c>=0){hi=i;iS=s;iC=c;{const used={};Array.from(rows[i]||[],(v,j)=>{let h=String(v==null?'':v).trim();if(!h)return;if(used[h]){used[h]++;h=h+' ('+used[h]+')';}else used[h]=1;HN[j]=h;});}iD=H.findIndex(x=>x==='SUBCATEGORY RIMS'||x.startsWith('DESCRIP')||x==='NOMBRE');
+   iG=H.findIndex(x=>x==='GENDER RIMS'||x==='GENDER');iM=H.findIndex(x=>x==='MARCASTD'||x==='MARCA STD'||x==='MARCA');iO=H.findIndex(x=>x==='COLECCION PO'||x==='COLECCION');iR=H.findIndex(x=>x==='CATEGORY RIMS'||x==='CATEGORIA RIMS'||x==='CATEGORY');}}
  if(hi<0)throw new Error('No encontré las columnas de SKU/Código de artículo y Categoría (o G. Gender) en el archivo.');
  const out=[];let bad=0;
- rows.slice(hi+1).forEach(r=>{if(!r)return;const s=sk(r[iS]);if(!s)return;const c=catFromAny(r[iC],s);if(!c){bad++;return;}out.push({sku:s,cat:c,desc:iD>=0?sk(r[iD]):'',gender:iG>=0?sk(r[iG]):'',marca:iM>=0?sk(r[iM]):'',colec:iO>=0?sk(r[iO]):''});});
+ rows.slice(hi+1).forEach(r=>{if(!r)return;const s=sk(r[iS]);if(!s)return;const c=catFromAny(r[iC],s);if(!c){bad++;return;}const x={};HN.forEach((h,j)=>{if(!h)return;const v=r[j];if(v!==undefined&&v!==null&&String(v).trim()!=='')x[h]=(typeof v==='number')?v:sk(v);});out.push({x,sku:s,cat:c,desc:iD>=0?sk(r[iD]):'',gender:iG>=0?sk(r[iG]):'',marca:iM>=0?sk(r[iM]):'',colec:iO>=0?sk(r[iO]):'',crims:iR>=0?sk(r[iR]):''});});
  if(!out.length)throw new Error('El archivo no tiene artículos con categoría válida.');
  return {out,bad};
 }
@@ -6393,11 +6394,11 @@ async function cargar(e){const f=e.target.files[0];if(!f)return;
   else{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});}
   const {out,bad}=parseMaestro(rows);
   const m=new Map(window.MAESTRO.map(r=>[sk(r.sku),r])),inFile=new Set();let nuevos=0,act=0;
-  out.forEach(r=>{const k=sk(r.sku);inFile.add(k);const o=m.get(k);if(!o)nuevos++;else if(catCode(o.cat)!==r.cat||(r.desc&&o.desc!==r.desc)||(r.marca&&o.marca!==r.marca)||(r.colec&&o.colec!==r.colec)||(r.gender&&o.gender!==r.gender))act++;m.set(k,{sku:k,cat:r.cat,desc:r.desc||(o?o.desc:''),gender:r.gender||(o?o.gender:'')||'',marca:r.marca||(o?o.marca:'')||'',colec:r.colec||(o?o.colec:'')||''});});
+  out.forEach(r=>{const k=sk(r.sku);inFile.add(k);const o=m.get(k);if(!o)nuevos++;else if(catCode(o.cat)!==r.cat||(r.desc&&o.desc!==r.desc)||(r.marca&&o.marca!==r.marca)||(r.colec&&o.colec!==r.colec)||(r.gender&&o.gender!==r.gender)||(r.crims&&o.crims!==r.crims))act++;m.set(k,{x:Object.assign({},(o&&o.x)||{},r.x||{}),sku:k,cat:r.cat,desc:r.desc||(o?o.desc:''),gender:r.gender||(o?o.gender:'')||'',marca:r.marca||(o?o.marca:'')||'',colec:r.colec||(o?o.colec:'')||'',crims:r.crims||(o?o.crims:'')||''});});
   let cons=0;m.forEach((v,k)=>{if(!inFile.has(k))cons++;});
   window.MAESTRO=[...m.values()];window.renderMaestro();
   window.__toast('Maestro SKU: '+nuevos+' nuevos · '+act+' actualizados · '+cons+' conservados (no estaban en el archivo)'+(bad?' · '+bad+' sin categoría válida omitidos':'')+'.');
-  if(f.size>8e6)window.__toast('📉 Archivo liviano: '+Math.round(f.size/1e6)+' MB → '+(JSON.stringify(window.MAESTRO).length/1e6).toFixed(1)+' MB guardados (solo artículo, categoría y subcategoría).');
+  if(f.size>8e6)window.__toast('📉 Archivo liviano: '+Math.round(f.size/1e6)+' MB → '+(JSON.stringify(window.MAESTRO).length/1e6).toFixed(1)+' MB guardados (con todas las columnas del archivo).');
   await window.saveCloud();
  }catch(err){window.__toast('❌ '+err.message);}
  e.target.value='';}
@@ -6408,11 +6409,11 @@ $$('mAddBtn').onclick=()=>{$$('mSku').value='';$$('mDesc').value='';$$('mGen').v
 $$('mCancelBtn').onclick=()=>{form.style.display='none';};
 $$('mSaveBtn').onclick=async()=>{const s=sk($$('mSku').value);if(!s){window.__toast('Escribe el SKU.');return;}
  if(!window.requestUploadAccess())return;const r={sku:s,cat:$$('mCat').value,desc:sk($$('mDesc').value),gender:sk($$('mGen').value),marca:sk($$('mMarca').value),colec:sk($$('mCol').value)};
- const i=window.MAESTRO.findIndex(x=>sk(x.sku)===s);if(i>=0)window.MAESTRO[i]=r;else window.MAESTRO.push(r);form.style.display='none';window.renderMaestro();await window.saveCloud();};
+ const i=window.MAESTRO.findIndex(x=>sk(x.sku)===s);if(i>=0){r.crims=window.MAESTRO[i].crims||'';r.x=window.MAESTRO[i].x;window.MAESTRO[i]=r;}else window.MAESTRO.push(r);form.style.display='none';window.renderMaestro();await window.saveCloud();};
 $$('maestroTable').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.e){const r=window.MAESTRO.find(x=>sk(x.sku)===sk(b.dataset.e));if(!r)return;$$('mSku').value=r.sku;$$('mCat').value=catCode(r.cat)||'CALZ';$$('mDesc').value=r.desc||'';$$('mGen').value=r.gender||'';$$('mMarca').value=r.marca||'';$$('mCol').value=r.colec||'';form.style.display='grid';}
  if(b.dataset.d){if(!confirm('¿Eliminar el SKU '+b.dataset.d+' del maestro?')||!window.requestUploadAccess())return;window.MAESTRO=window.MAESTRO.filter(x=>sk(x.sku)!==sk(b.dataset.d));window.renderMaestro();await window.saveCloud();}});
-$$('mDownBtn').onclick=()=>{if(!window.MAESTRO.length)return;const ws=XLSX.utils.aoa_to_sheet([['SKU','CATEGORIA','DESCRIPCION','GENDER RIMS','MARCASTD','COLECCION PO']].concat(window.MAESTRO.map(r=>[r.sku,NAME[catCode(r.cat)]||r.cat,r.desc||'',r.gender||'',r.marca||'',r.colec||''])));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'MAESTRO SKU');XLSX.writeFile(wb,'MAESTRO_SKU.xlsx');};
+$$('mDownBtn').onclick=()=>{if(!window.MAESTRO.length)return;const HC=window.maestroCols(),ws=XLSX.utils.aoa_to_sheet(HC.length?[['SKU','CATEGORIA'].concat(HC)].concat(window.MAESTRO.map(r=>[r.sku,NAME[catCode(r.cat)]||r.cat].concat(HC.map(h=>(r.x&&r.x[h]!==undefined)?r.x[h]:'')))):[['SKU','CATEGORIA','DESCRIPCION','GENDER RIMS','MARCASTD','COLECCION PO']].concat(window.MAESTRO.map(r=>[r.sku,NAME[catCode(r.cat)]||r.cat,r.desc||'',r.gender||'',r.marca||'',r.colec||''])));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'MAESTRO SKU');XLSX.writeFile(wb,'MAESTRO_SKU.xlsx');};
 window.renderMaestro();
 })();
 </script><script>
@@ -7557,9 +7558,19 @@ function secProd(){const P=R.prod||{},a=P.PICKING,b=P.PACKING;if(!a&&!b){none('p
  $('pr-t').innerHTML='<tr><th>Día</th><th>Picking</th><th>Packing</th><th>Diferencia</th></tr>'+days.map((d,i)=>{const p=a?a.dayTot[i]:0,k=b?b.dayTot[i]:0;return '<tr><td>'+d+'</td><td>'+fm(p)+'</td><td>'+fm(k)+'</td><td>'+fm(p-k)+'</td></tr>';}).join('')+'<tr class="tot"><td>Total</td><td>'+fm(ta)+'</td><td>'+fm(tb)+'</td><td>'+fm(ta-tb)+'</td></tr>';}
 // ================= 4 y 5 · MARCAS / CATEGORÍAS / COLECCIÓN (Picking y Packing por separado) =================
 const AT2={show:new Set(['PICKING','PACKING']),cat:new Set(['CALZADO','ACCESORIO'])},TXN={PICKING:'Picking',PACKING:'Packing'},VD=new Set();
-function attrRows(tx){return(R.attr&&R.attr.rows||[]).filter(r=>AT2.cat.has(r.c)).map(r=>({m:r.m,c:r.c,g:r.g,co:r.co,v:tx==='PICKING'?r.P:r.K})).filter(r=>r.v>0);}
+function attrRows(tx){return(R.attr&&R.attr.rows||[]).filter(r=>AT2.cat.has(r.c)).map(r=>({m:r.m,c:r.c,g:r.g,co:r.co,cr:r.cr,v:tx==='PICKING'?r.P:r.K})).filter(r=>r.v>0);}
 function agg(rows,key){const m=new Map();rows.forEach(r=>{const k=r[key]||'SIN DATO';let o=m.get(k);if(!o){o={k,CALZADO:0,ACCESORIO:0,v:0};m.set(k,o);}o[r.c]+=r.v;o.v+=r.v;});return[...m.values()].sort((a,b)=>b.v-a.v);}
 // barras horizontales apiladas: cada nombre tiene su propia fila, así nunca se tapan entre sí
+function hpres(el,items){if(!items.length){none(el,'Sin datos.');return;}
+ const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=210,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>Math.max(x.pr,x.v)));let g='';
+ g+='<rect x="0" y="6" width="12" height="12" rx="3" style="fill:var(--ln)" opacity=".9"/><text class="t2" x="18" y="17" font-size="13">Prescrito</text>';
+ let lgx=96;SER.forEach(s=>{g+='<rect x="'+lgx+'" y="6" width="12" height="12" rx="3" style="fill:'+s.c+'"/><text class="t2" x="'+(lgx+18)+'" y="17" font-size="13">Atendido '+esc(s.n.toLowerCase())+'</text>';lgx+=60+String(s.n).length*8;});
+ items.forEach((x,i)=>{const y=30+i*rh,tp=x.pr>0?Math.max(2,tw*x.pr/mx):0;let cx=Lm;
+  g+='<text class="t1" x="0" y="'+(y+21)+'" font-size="15" font-weight="700">'+esc(String(x.k).slice(0,30))+'</text>';
+  if(tp>0)g+='<rect x="'+Lm+'" y="'+(y+3)+'" width="'+tp+'" height="'+(rh-10)+'" rx="5" style="fill:var(--ln)" opacity=".7"><title>'+esc(x.k+' · prescrito: '+fm(x.pr))+'</title></rect>';
+  SER.forEach(s=>{const v=x[s.key]||0;if(v>0){const w=Math.max(2,tw*v/mx);g+='<rect x="'+cx+'" y="'+(y+5)+'" width="'+w+'" height="'+(rh-14)+'" style="fill:'+s.c+'"><title>'+esc(x.k+' · atendido '+s.n.toLowerCase()+': '+fm(v))+'</title></rect>'+(w>52?'<text x="'+(cx+w/2)+'" y="'+(y+21)+'" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">'+fm(v)+'</text>':'');cx+=w;}});
+  g+='<text class="t1" x="'+(W-4)+'" y="'+(y+21)+'" font-size="14" font-weight="700" text-anchor="end">'+fm(x.v)+' / '+fm(x.pr)+' <tspan class="t2" font-size="13" font-weight="400">· '+(x.pr?pc(x.v/x.pr):'s/prescrito')+'</tspan></text>';});
+ $(el).innerHTML=sv(W,H,g);}
 function hstack(el,items,series,tot){if(!items.length){none(el,'Sin datos.');return;}
  const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=150,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>x.v));let g='';
  let lgx=0;series.forEach(s=>{g+='<rect x="'+lgx+'" y="6" width="12" height="12" rx="3" style="fill:'+s.c+'"/><text class="t2" x="'+(lgx+18)+'" y="17" font-size="13">'+esc(s.n)+'</text>';lgx+=40+String(s.n).length*7;});
@@ -7573,13 +7584,24 @@ function cuadre(tx){const P=R.prod&&R.prod[tx],B=R.attr&&R.attr.byTx&&R.attr.byT
  if(AT2.cat.size<2)return '';const ok=Math.abs(dif)<=Math.max(1,P.total*0.0005);
  return '<div class="'+(ok?'foot':'warn')+'" style="grid-column:1/-1;margin:2px 0 4px"><span>Cuadre con la producción '+TXN[tx]+': producción '+fm(P.total)+' · detalle por SKU '+fm(B.tot)+(ok?' · cuadra ✔':' · diferencia '+fm(dif)+' (vuelve a cargar los archivos de '+TXN[tx]+' si el detalle por SKU es anterior)')+(B.sinMaestro?' · '+fm(B.sinMaestro)+' unidades de SKU sin datos en el MAESTRO aparecen como «SIN MAESTRO»':'')+'</span></div>';}
 function txBlock(host,tx,kind){const rows=attrRows(tx),key=kind==='m'?'m':'co',L=agg(rows,key),tot=L.reduce((a,x)=>a+x.v,0),id=(kind==='m'?'mk':'co')+'-'+tx,nm=kind==='m'?'Marca':'Colección',pl=kind==='m'?'Marcas':'Colecciones';
- const h='<div class="txblock"><h3 class="txh">'+TXN[tx]+'</h3><div class="kpis" id="'+id+'-k"></div><div class="card ch"><h3>'+pl+' por categoría (top 12)</h3><div id="'+id+'-c"></div></div><div class="grid"><div class="card"><h3>Calzado vs accesorio</h3><div id="'+id+'-d"></div></div>'+(kind==='m'?'<div class="card"><h3>Por género RIMS</h3><div id="'+id+'-g"></div></div>':'')+'</div><div class="card"><div class="vdh"><h3>Detalle por '+nm.toLowerCase()+'</h3><button type="button" class="vd" data-vd="'+id+'-tw">'+(VD.has(id+'-tw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-tw" class="sc vdbox" style="display:'+(VD.has(id+'-tw')?'block':'none')+'"><table id="'+id+'-t"></table></div></div></div>';
+ const hasPres=kind==='m'&&tx==='PICKING'&&!!(R.attr&&R.attr.pres&&R.attr.pres.length);
+ let PM=null,PIall=null,totPres=0;
+ if(hasPres){PM=new Map();R.attr.pres.filter(x=>AT2.cat.has(x.c)).forEach(x=>{PM.set(x.m,(PM.get(x.m)||0)+x.p);});totPres=[...PM.values()].reduce((a,x)=>a+x,0);
+  const LM=new Map(L.map(x=>[x.k,x]));PIall=[...new Set([...LM.keys(),...PM.keys()])].map(k=>{const l=LM.get(k)||{CALZADO:0,ACCESORIO:0,v:0};return {k,CALZADO:l.CALZADO,ACCESORIO:l.ACCESORIO,v:l.v,pr:PM.get(k)||0};}).sort((a,b)=>b.pr-a.pr||b.v-a.v);}
+ const h='<div class="txblock"><h3 class="txh">'+TXN[tx]+'</h3><div class="kpis" id="'+id+'-k"></div><div class="card ch"><h3>'+(hasPres?'Marcas · prescrito vs atención (top 12 por prescrito)':pl+' por categoría (top 12)')+'</h3><div id="'+id+'-c"></div></div><div class="grid"><div class="card"><h3>Calzado vs accesorio</h3><div id="'+id+'-d"></div></div>'+(kind==='m'?'<div class="card"><div class="vdh"><h3>Por género RIMS</h3><button type="button" class="vd" data-vd="'+id+'-gw">'+(VD.has(id+'-gw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-g"></div><div id="'+id+'-gw" class="sc vdbox" style="display:'+(VD.has(id+'-gw')?'block':'none')+'"><table id="'+id+'-gt"></table></div></div>':'')+'</div><div class="card"><div class="vdh"><h3>Detalle por '+nm.toLowerCase()+'</h3><button type="button" class="vd" data-vd="'+id+'-tw">'+(VD.has(id+'-tw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-tw" class="sc vdbox" style="display:'+(VD.has(id+'-tw')?'block':'none')+'"><table id="'+id+'-t"></table></div></div></div>';
  host.insertAdjacentHTML('beforeend',h);
- $(id+'-k').innerHTML=KP([['Unidades '+TXN[tx]+' (sin insumos)',fm(tot)],[pl,fm(L.length)],[nm+' líder',L[0]?L[0].k:'-','',1],['Participación líder',L[0]&&tot?pc(L[0].v/tot):'-']])+cuadre(tx);
- hstack(id+'-c',L.slice(0,12),SER,tot);
+ $(id+'-k').innerHTML=KP([['Unidades '+TXN[tx]+' (sin insumos)',fm(tot)]].concat(hasPres?[['Prescrito (marcas)',fm(totPres)],['Atención vs prescrito',totPres?pc(tot/totPres):'-']]:[]).concat([[pl,fm(L.length)],[nm+' líder',L[0]?L[0].k:'-','',1],['Participación líder',L[0]&&tot?pc(L[0].v/tot):'-']]))+cuadre(tx);
+ if(hasPres)hpres(id+'-c',PIall.slice(0,12));else{hstack(id+'-c',L.slice(0,12),SER,tot);if(kind==='m'&&tx==='PICKING')$(id+'-c').insertAdjacentHTML('afterend','<div class="foot"><span>Para ver el prescrito por marca, vuelve a cargar el Excel de % de atención con la hoja de detalle (la que trae el SKU de cada línea).</span></div>');}
  donut(id+'-d',[{l:'Calzado',v:L.reduce((a,x)=>a+x.CALZADO,0),c:'var(--g)'},{l:'Accesorio',v:L.reduce((a,x)=>a+x.ACCESORIO,0),c:'var(--red)'}],'unidades');
- if(kind==='m'){const G=agg(rows,'g').slice(0,8);hbars(id+'-g',G.map(x=>({l:x.k,v:x.v,t:fm(x.v)+' · '+pc(tot?x.v/tot:0)})),{one:1,lm:170,cut:24,rm:160});}
- $(id+'-t').innerHTML='<tr><th class="l">'+nm+'</th><th>Calzado</th><th>Accesorio</th><th>Total</th><th>% del total</th></tr>'+L.map(x=>'<tr><td class="l"><b>'+esc(x.k)+'</b></td><td>'+fm(x.CALZADO)+'</td><td>'+fm(x.ACCESORIO)+'</td><td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td></tr>').join('')+'<tr class="tot"><td class="l">Total</td><td>'+fm(L.reduce((a,x)=>a+x.CALZADO,0))+'</td><td>'+fm(L.reduce((a,x)=>a+x.ACCESORIO,0))+'</td><td>'+fm(tot)+'</td><td>100%</td></tr>';}
+ if(kind==='m'){const G=agg(rows,'g').slice(0,8);hbars(id+'-g',G.map(x=>({l:x.k,v:x.v,t:fm(x.v)+' · '+pc(tot?x.v/tot:0)})),{one:1,lm:170,cut:24,rm:160});
+  const GM=new Map();rows.forEach(r=>{const gk=r.g||'SIN DATO',ck=r.cr||'SIN DATO';let o=GM.get(gk);if(!o){o={k:gk,v:0,c:new Map()};GM.set(gk,o);}o.v+=r.v;o.c.set(ck,(o.c.get(ck)||0)+r.v);});
+  const GL=[...GM.values()].sort((a,b)=>b.v-a.v);let gh='<tr><th class="l">Gender RIMS / Category RIMS</th><th>Unidades</th><th>% del género</th><th>% del total</th></tr>';
+  GL.forEach(o=>{gh+='<tr class="tot"><td class="l"><b>'+esc(o.k)+'</b></td><td><b>'+fm(o.v)+'</b></td><td>100%</td><td>'+pc(tot?o.v/tot:0)+'</td></tr>';[...o.c].sort((a,b)=>b[1]-a[1]).forEach(e=>{gh+='<tr><td class="l" style="padding-left:26px">'+esc(e[0])+'</td><td>'+fm(e[1])+'</td><td>'+pc(o.v?e[1]/o.v:0)+'</td><td>'+pc(tot?e[1]/tot:0)+'</td></tr>';});});
+  gh+='<tr class="tot"><td class="l">Total</td><td>'+fm(tot)+'</td><td></td><td>100%</td></tr>';
+  if(GL.length&&GL.every(o=>[...o.c.keys()].every(k=>k==='SIN DATO'||k==='SIN MAESTRO')))gh+='<tr><td class="l" colspan="4"><i>El MAESTRO cargado no trae la columna CATEGORY RIMS: vuelve a cargar el maestro con esa columna para ver las categorías.</i></td></tr>';
+  $(id+'-gt').innerHTML=gh;}
+ const LT=hasPres?PIall:L,tp=hasPres;
+ $(id+'-t').innerHTML='<tr><th class="l">'+nm+'</th><th>Calzado</th><th>Accesorio</th><th>Total</th><th>% del total</th>'+(tp?'<th>Prescrito</th><th>% vs prescrito</th>':'')+'</tr>'+LT.map(x=>'<tr><td class="l"><b>'+esc(x.k)+'</b></td><td>'+fm(x.CALZADO)+'</td><td>'+fm(x.ACCESORIO)+'</td><td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td>'+(tp?'<td>'+fm(x.pr)+'</td><td>'+(x.pr?pc(x.v/x.pr):'-')+'</td>':'')+'</tr>').join('')+'<tr class="tot"><td class="l">Total</td><td>'+fm(L.reduce((a,x)=>a+x.CALZADO,0))+'</td><td>'+fm(L.reduce((a,x)=>a+x.ACCESORIO,0))+'</td><td>'+fm(tot)+'</td><td>100%</td>'+(tp?'<td>'+fm(totPres)+'</td><td>'+(totPres?pc(tot/totPres):'-')+'</td>':'')+'</tr>';}
 function secAttr(){if(!R.attr||!R.attr.rows.length){['mk','co'].forEach(p=>{none(p+'-body',R.attr&&R.attr.msg||'Sin detalle por SKU para esta semana: carga el MAESTRO SKU y el detalle de producción.');$(p+'-body').style.display='block';});return;}
  const draw=()=>{const tx=[{k:'PICKING',l:'Picking'},{k:'PACKING',l:'Packing'}];
   ['mk','co'].forEach(p=>{$(p+'-f').innerHTML='';
@@ -7847,10 +7869,10 @@ function findHeader(ws){const ref=ws&&ws['!ref'];if(!ref)return null;const rg=XL
 const DIAORD=['VIERNES','SABADO','DOMINGO','LUNES','MARTES','MIERCOLES','JUEVES'];
 function extraerAtencion(ws,h,wantWeek){
  const H=h.H,ix=f=>H.findIndex(f),c0=h.c0,cF=ix(x=>x==='FILTRO'),cE=ix(x=>x==='ETIQUETA'),cP=ix(x=>x==='PRESCRITO'),cA=ix(x=>x==='ATENDIDO'),cS=ix(x=>x==='SIN ATENDER'),
-  cN=ix(x=>{const y=x.replace(/\s+/g,' ');return (y.indexOf('STOCK')>=0&&y.indexOf('WMS')>=0)||y.indexOf('NO TIENE')>=0;}),cU=ix(x=>x.indexOf('STOCK')>=0&&x.indexOf('UBICACION')>=0),cX=ix(x=>{const y=x.replace(/\s+/g,' ');return y.indexOf('ENCUENTRA')>=0||y==='STOCK ACTIVO';}),cSem=ix(x=>x==='SEMANA'),cDia=ix(x=>x==='DIA'),cT=ix(x=>x.indexOf('TIPO')>=0&&x.indexOf('UBIC')>=0);
+  cN=ix(x=>{const y=x.replace(/\s+/g,' ');return (y.indexOf('STOCK')>=0&&y.indexOf('WMS')>=0)||y.indexOf('NO TIENE')>=0;}),cU=ix(x=>x.indexOf('STOCK')>=0&&x.indexOf('UBICACION')>=0),cX=ix(x=>{const y=x.replace(/\s+/g,' ');return y.indexOf('ENCUENTRA')>=0||y==='STOCK ACTIVO';}),cSem=ix(x=>x==='SEMANA'),cDia=ix(x=>x==='DIA'),cT=ix(x=>x.indexOf('TIPO')>=0&&x.indexOf('UBIC')>=0),cArt=ix(x=>x==='ART'||x==='ARTICULO'),cSk=ix(x=>x==='SKU');
  if(cE<0||cP<0||cA<0)throw new Error('El Excel debe traer ETIQUETA, PRESCRITO y ATENDIDO.');
  const g=(r,c)=>{if(c<0)return null;const x=cellAt(ws,r,c0+c);return x?x.v:null;},num=v=>{const x=Number(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:0;};
- const agg=new Map();let day='',wk=null;
+ const agg=new Map(),skm=new Map();let day='',wk=null;
  for(let r=h.r+1;r<=h.rg.e.r;r++){
   const f=cF>=0?g(r,cF):null;
   if(f!=null&&String(f).trim()&&!/^TOTAL/.test(nrm(f))){const m=nrm(f).match(/^SEM(?:ANA)?\s*(\d{1,2})\s*[-–]?\s*(.*)$/);if(m){wk=+m[1];day=m[2].trim()||day;}else day=nrm(f);}
@@ -7858,14 +7880,16 @@ function extraerAtencion(ws,h,wantWeek){
   const e=g(r,cE),et=e==null?'':nrm(e);if(!et||/^TOTAL/.test(et)||!day)continue;if(f!=null&&/^TOTAL/.test(nrm(f)))continue;
   const p=num(g(r,cP)),a=num(g(r,cA));if(!p&&!a)continue;const k=wk+'|'+day+'|'+et;let o=agg.get(k);if(!o){o={w:wk,d:day,c:et,p:0,a:0,s:0,n:0,u:0,b:0,f:0};agg.set(k,o);}
   o.p+=p;o.a+=a;o.s+=cS>=0?num(g(r,cS)):p-a;o.n+=num(g(r,cN));o.f+=num(g(r,cX));
+  if(cArt>=0||cSk>=0){const ec=et.indexOf('CALZ')===0?'C':et.indexOf('ACCES')===0?'A':'';if(ec){let s=cArt>=0?g(r,cArt):null;if(s==null||String(s).trim()==='')s=cSk>=0?String(g(r,cSk)==null?'':g(r,cSk)).slice(0,7):'';s=String(s).trim();if(/^\d+$/.test(s)&&s.length<7)s=s.padStart(7,'0');if(s){const k2=wk+'|'+ec+'|'+s;let q=skm.get(k2);if(!q){q=[wk,ec,s,0,0];skm.set(k2,q);}q[3]+=p;q[4]+=a;}}}
   {const uv=num(g(r,cU));if(uv){const tp=cT>=0?nrm(g(r,cT)):'';if(tp.indexOf('BUFFER')>=0)o.b+=uv;else o.u+=uv;}}}
  let rows=[...agg.values()];if(!rows.length)throw new Error('No encontré filas de datos en el Excel.');
  const weeks=[...new Set(rows.map(x=>x.w).filter(x=>x!=null))].sort((a,b)=>a-b);let week=weeks.length?(weeks.indexOf(wantWeek)>=0?wantWeek:weeks[weeks.length-1]):null;
  if(week!=null)rows=rows.filter(x=>x.w===week);
+ const skuOut={C:[],A:[]};skm.forEach(q=>{if(q[0]===week&&(q[3]||q[4]))skuOut[q[1]].push([q[2],q[3],q[4]]);});
  const days=[...new Set(rows.map(x=>x.d))].sort((a,b)=>{const i=DIAORD.indexOf(a),j=DIAORD.indexOf(b);return (i<0?99:i)-(j<0?99:j);}),ord=['CALZADO','ACCESORIOS','INSUMOS','UNIFORMES'],cats=[...new Set(rows.map(x=>x.c))].sort((x,y)=>(ord.indexOf(x)<0?9:ord.indexOf(x))-(ord.indexOf(y)<0?9:ord.indexOf(y)));
  const faltan=[];if(cN<0)faltan.push('NO TIENE STOCK');if(cU<0)faltan.push('STOCK UBICACION NO');if(cX<0)faltan.push('STOCK ACTIVO');if(cT<0)faltan.push('TIPO UBIC (para separar buffer)');
  const tS=rows.reduce((o,x)=>o+x.s,0),tM=rows.reduce((o,x)=>o+x.n+x.u+x.b+x.f,0);
- return {faltan,difMot:Math.round(tS-tM),rows:rows.map(x=>({d:x.d,c:x.c,p:x.p,a:x.a,s:x.s,n:x.n,u:x.u,b:x.b,f:x.f})),days,cats,week,semanas:weeks,labels:{n:'SIN STOCK EN UBICACIONES ACTIVAS',u:'UBICACIÓN NO DISPONIBLE',b:'STOCK EN BUFFER',f:'SI TIENE STOCK EN ACTIVO'}};}
+ return {faltan,difMot:Math.round(tS-tM),rows:rows.map(x=>({d:x.d,c:x.c,p:x.p,a:x.a,s:x.s,n:x.n,u:x.u,b:x.b,f:x.f})),days,cats,week,semanas:weeks,sku:(skuOut.C.length||skuOut.A.length)?skuOut:undefined,labels:{n:'SIN STOCK EN UBICACIONES ACTIVAS',u:'UBICACIÓN NO DISPONIBLE',b:'STOCK EN BUFFER',f:'SI TIENE STOCK EN ACTIVO'}};}
 async function leerAtencionArchivo(file,wantWeek,setMsg){
  const buf=new Uint8Array(await file.arrayBuffer());
  const peek=XLSX.read(buf,{type:'array',sheetRows:25});let cand=null;
@@ -7887,7 +7911,7 @@ function repTx(y,w,tx){const X=window.WMSX;let rep;try{rep=X._buildReport(X._nor
  const hr={};Object.keys(hrM).forEach(d=>{hr[d]=Object.keys(hrM[d]).map(Number).sort((a,b)=>a-b).map(h=>{const o=hrM[d][h],us=Object.keys(o.us);let e=0;us.forEach(u=>{let m=window.metaIndividual?window.metaIndividual(u,d):null;if(m==null)m=gcfg;e+=m||0;});return {h,n:o.n,pk:us.length,e};});});   // esperado por hora = suma de la meta/h de la categoría de quienes produjeron esa hora
  return {generalTotal:rep.generalTotal,users:rep.users,best:rep.best,low:rep.low,gen:{pct:rep.gen.pct==null?null:rep.gen.pct},bloques:ids,days:rep.chartCat.labels,chartCat:rep.chartCat,chartBlq:rep.chartBlq,summary:rep.summary,dayTot:rep.dayTot,datesISO:days,tables:rep.tables.map(tbl),det:[...ag.values()],names:nmo,hr:hr};}
 function maestroIdx(){const m=new Map();(window.MAESTRO||[]).forEach(r=>{m.set(String(r.sku).trim(),r);});return m;}
-function attrData(dates){const S=window.SKUPROD||{},keys=Object.keys(S);if(!keys.length)return {rows:[],msg:'Sin detalle por SKU: vuelve a cargar los archivos de producción (Picking y Packing) para guardar el SKU de cada línea.'};
+function attrData(dates,skuA){const S=window.SKUPROD||{},keys=Object.keys(S);if(!keys.length)return {rows:[],msg:'Sin detalle por SKU: vuelve a cargar los archivos de producción (Picking y Packing) para guardar el SKU de cada línea.'};
  const M=maestroIdx();if(!M.size)return {rows:[],msg:'Falta cargar el MAESTRO SKU para obtener marca, categoría y colección.'};
  const use={};keys.forEach(k=>{const p=k.split('|'),op=p[0],kind=p[1],d=p[2];if(dates.indexOf(d)<0)return;const t=op+'|'+d;(use[t]=use[t]||{})[kind]=1;});
  const agg=new Map(),byTx={PICKING:{tot:0,sinMaestro:0},PACKING:{tot:0,sinMaestro:0}};let miss=0,tot=0;
@@ -7896,8 +7920,9 @@ function attrData(dates){const S=window.SKUPROD||{},keys=Object.keys(S);if(!keys
   if(wcat){if(wcat==='CALZ')cat='CALZADO';else if(wcat==='ACC')cat='ACCESORIO';else return;}          // igual que la producción: sin insumos
   else{if(!r){miss+=n;return;}const c=String(r.cat||'').toUpperCase();if(EXC.indexOf(c)>=0)return;cat=c.indexOf('ACC')===0?'ACCESORIO':'CALZADO';}
   tot+=n;const bt=byTx[op==='PACKING'?'PACKING':'PICKING'];bt.tot+=n;if(!r)bt.sinMaestro+=n;
-  const kk=[r?r.marca:'SIN MAESTRO',cat,r?r.gender:'SIN MAESTRO',r?r.colec:'SIN MAESTRO'].join('\u001f');let o=agg.get(kk);if(!o){o={m:(r&&r.marca)||(r?'SIN MARCA':'SIN MAESTRO'),c:cat,g:(r&&r.gender)||(r?'SIN DATO':'SIN MAESTRO'),co:(r&&r.colec)||(r?'SIN COLECCIÓN':'SIN MAESTRO'),P:0,K:0};agg.set(kk,o);}if(op==='PACKING')o.K+=n;else o.P+=n;});
- return {rows:[...agg.values()],miss,tot,byTx,msg:agg.size?'':'No hay producción por SKU en las fechas de esta semana.'};}
+  const kk=[r?r.marca:'SIN MAESTRO',cat,r?r.gender:'SIN MAESTRO',r?r.colec:'SIN MAESTRO',r?r.crims:'SIN MAESTRO'].join('\u001f');let o=agg.get(kk);if(!o){o={m:(r&&r.marca)||(r?'SIN MARCA':'SIN MAESTRO'),c:cat,g:(r&&r.gender)||(r?'SIN DATO':'SIN MAESTRO'),co:(r&&r.colec)||(r?'SIN COLECCIÓN':'SIN MAESTRO'),cr:(r&&r.crims)||(r?'SIN DATO':'SIN MAESTRO'),P:0,K:0};agg.set(kk,o);}if(op==='PACKING')o.K+=n;else o.P+=n;});
+ const pm=new Map();if(skuA)['C','A'].forEach(ec=>(skuA[ec]||[]).forEach(q=>{const s=String(q[0]),r=M.get(s)||M.get(s.padStart(7,'0'))||M.get(s.slice(0,7)),m=(r&&r.marca)||(r?'SIN MARCA':'SIN MAESTRO'),cat=ec==='C'?'CALZADO':'ACCESORIO',k2=m+'\u001f'+cat;let o=pm.get(k2);if(!o){o={m,c:cat,p:0,a:0};pm.set(k2,o);}o.p+=q[1];o.a+=q[2];}));
+ return {rows:[...agg.values()],pres:[...pm.values()],miss,tot,byTx,msg:agg.size?'':'No hay producción por SKU en las fechas de esta semana.'};}
 function asisDesdeModulo(k,dates){const rec=(window.ASISTENCIA||{})[k];if(!rec||!Object.keys(rec).length)return null;
  const nmf=r=>String(r.nombre||((r.apellidos||'')+' '+(r.nombres||'')).trim()||'').trim().replace(/^\s*\d+\s*[.)\-]?\s+/,''),nkf=s=>nrm(String(s).replace(/^\s*\d+\s*[.)\-]?\s+/,'')).replace(/\s+/g,' '),byK=new Map((window.USUARIOS||[]).map(r=>[nkf(nmf(r)),r])),lb=['Lu','Ma','Mi','Ju','Vi','Sá'];
  const rows=Object.keys(rec).map(key=>{const u=byK.get(key),o=rec[key];return {name:u?nmf(u):key,dni:u&&u.dni||'',d:[0,1,2,3,4,5].map(i=>o['d'+i]||''),obs:o.obs||''};}).sort((a,b)=>a.name.localeCompare(b.name)).map((r,i)=>Object.assign({n:i+1},r));
@@ -7910,7 +7935,8 @@ function collect(){
  const rp=reps.PICKING,lab={};if(rp)rp.datesISO.forEach((d,i)=>lab[d]=rp.days[i]);
  const am=new Map();(X._raw()||[]).forEach(r=>{const m=X._map(r);if(!m||String(m.transaccion||'').toUpperCase()!=='PICKING')return;const f=String(m.fecha||'').slice(0,10);if(!lab[f])return;const c=String(m.categoria||'').toUpperCase();if(EXC.indexOf(c)>=0)return;const a0=String(m.area||r.a||'SIN ÁREA').trim()||'SIN ÁREA',a=((x0,u0)=>{const y=window.obtenerAreaPicking?window.obtenerAreaPicking({ubicacion:u0,area:x0}):x0;return (/^CDBUFFER$/i.test(x0)&&!u0)?'BUFFER (sin separar)':String(y).replace(/\s*\(\s*PRE PACK\s*\)\s*$/i,'');})(a0,r.ub||r.ubicacion||''),kk=a+'|'+lab[f];/* CDBUFFER-C → BUFFER C · otros CDBUFFER → BUFFER A-B */am.set(kk,(am.get(kk)||0)+(+m.unidades||0));});
  const area={days:rp?rp.days:[],rows:[...am].map(([kk,n])=>{const i=kk.lastIndexOf('|');return {a:kk.slice(0,i),d:kk.slice(i+1),n};}).filter(x=>x.n>0)};
- return {week:w,year:y,range:dmy(dates[0])+'/'+y+' al '+dmy(dates[6])+'/'+y,gen:new Date().toLocaleString('es-PE'),umbral:(X._cfg&&X._cfg.umbral)||{verde:1,ambar:.8},asis:st.asis||asisDesdeModulo(k,dates),aten:st.aten?Object.assign({},st.aten,{labels:Object.assign({},st.aten.labels,{f:'SI TIENE STOCK EN ACTIVO'})}):null,prod,attr:attrData(dates),area,reps};}
+ const at0=st.aten?Object.assign({},st.aten,{labels:Object.assign({},st.aten.labels,{f:'SI TIENE STOCK EN ACTIVO'})}):null,skuA=at0&&at0.sku;if(at0)delete at0.sku;
+ return {week:w,year:y,range:dmy(dates[0])+'/'+y+' al '+dmy(dates[6])+'/'+y,gen:new Date().toLocaleString('es-PE'),umbral:(X._cfg&&X._cfg.umbral)||{verde:1,ambar:.8},asis:st.asis||asisDesdeModulo(k,dates),aten:at0,prod,attr:attrData(dates,skuA),area,reps};}
 const tpl=id=>document.getElementById(id).textContent;
 function buildHTML(R){return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reporte ejecutivo semanal · Semana '+R.week+'</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>'+tpl('rep-css')+'</style></head><body>'+tpl('rep-body')+'<scr'+'ipt>const R='+JSON.stringify(R).replace(/</g,'\\u003c')+';\n'+tpl('rep-js')+'</scr'+'ipt></body></html>';}
 // ---------- interfaz ----------
