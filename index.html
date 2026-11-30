@@ -7439,7 +7439,7 @@ body.tv .tvbar:hover{opacity:1}
 
 <section id="sec-marca"><div class="sec"><h2>4 · Producción por marcas y categorías · Picking</h2></div><div id="mk-body"><div class="chips" id="mk-f"></div><div class="chips" id="mk-cat"></div><div id="mk-blocks"></div></div></section>
 
-<section id="sec-colec"><div class="sec"><h2>5 · Producción por colección</h2></div><div id="co-body"><div class="chips" id="co-f"></div><div class="chips" id="co-cat"></div><div id="co-blocks"></div></div></section>
+<section id="sec-colec"><div class="sec"><h2>5 · Producción por colección · Picking</h2></div><div id="co-body"><div class="chips" id="co-f"></div><div class="chips" id="co-cat"></div><div id="co-blocks"></div></div></section>
 
 <section id="sec-area"><div class="sec"><h2>6 · Producción por área de picking</h2></div><div id="ar-body">
 <div class="chips" id="ar-f"></div><div class="kpis" id="ar-k"></div>
@@ -7520,28 +7520,29 @@ function secAsis(){const A=R.asis;if(!A||!A.rows.length){none('as-body','Sin asi
 // ================= 2 · % DE ATENCIÓN =================
 const AT={cats:null,day:null};
 function secAten(){const A=R.aten;if(!A||!A.rows.length){none('at-body','Sin archivo de % de atención cargado para esta semana.');$('at-body').style.display='block';return;}
- const D=A.rows,DAYS=A.days,CATS=A.cats,LB=A.labels;if(!AT.cats)AT.cats=new Set(CATS);
- const sum=a=>a.reduce((o,r)=>({p:o.p+r.p,a:o.a+r.a,s:o.s+r.s,n:o.n+r.n,u:o.u+r.u,f:o.f+r.f}),{p:0,a:0,s:0,n:0,u:0,f:0}),pct=o=>o.p?o.a/o.p:0,sc=v=>'s-'+cl(v,.97,.93);
+ const D=A.rows,DAYS=A.days,CATS=A.cats,LB=Object.assign({b:'STOCK EN BUFFER'},A.labels);if(!AT.cats)AT.cats=new Set(CATS);
+ const sum=a=>a.reduce((o,r)=>({p:o.p+r.p,a:o.a+r.a,s:o.s+r.s,n:o.n+r.n,u:o.u+r.u,b:o.b+(r.b||0),f:o.f+r.f}),{p:0,a:0,s:0,n:0,u:0,b:0,f:0}),pct=o=>o.p?o.a/o.p:0,sc=v=>'s-'+cl(v,.97,.93);
  const draw=()=>{const R0=D.filter(r=>AT.cats.has(r.c)),sel=sum(R0.filter(r=>!AT.day||r.d===AT.day)),bd=DAYS.map(d=>({d,...sum(R0.filter(r=>r.d===d))})).filter(x=>x.p>0);
   chips('at-cats','Categoría',CATS.map(c=>({k:c,l:dl(c)})),AT.cats,k=>{if(AT.cats.has(k)){if(AT.cats.size>1)AT.cats.delete(k);}else AT.cats.add(k);draw();},true);
   chips('at-days','Día',[{k:'',l:'Toda la semana'}].concat(DAYS.map(d=>({k:d,l:dl(d)}))),AT.day||'',k=>{AT.day=k||null;draw();});
-  const mot=[[LB.n,sel.n],[LB.u,sel.u],[LB.f,sel.f]].sort((a,b)=>b[1]-a[1])[0];
+  const mot=[[LB.n,sel.n],[LB.u,sel.u],[LB.b,sel.b],[LB.f,sel.f]].sort((a,b)=>b[1]-a[1])[0];
   const cx=CATS.filter(c=>AT.cats.has(c)).map(c=>({c,...sum(R0.filter(r=>r.c===c&&(!AT.day||r.d===AT.day)))})).filter(x=>x.p>0),sbx=f=>subCat(cx.map(x=>[dl(x.c),f(x)]));
-  $('at-k').innerHTML=KP([['Prescrito'+(AT.day?' · '+dl(AT.day):''),fm(sel.p),'',0,sbx(x=>fm(x.p))],['Atendido',fm(sel.a),'',0,sbx(x=>fm(x.a))],['% atendido',pc(pct(sel)),cl(pct(sel),.97,.93),0,sbx(x=>pc(x.p?x.a/x.p:0))],['Sin atender',fm(sel.s),sel.s?'rd':'ok',0,sbx(x=>fm(x.s))],['Principal causa',sel.s?mot[0]:'Sin pendientes','',1]]);
+  $('at-k').innerHTML=KP([['Prescrito'+(AT.day?' · '+dl(AT.day):''),fm(sel.p),'',0,sbx(x=>fm(x.p))],['Atendido',fm(sel.a),'',0,sbx(x=>fm(x.a))],['% atendido',pc(pct(sel)),cl(pct(sel),.97,.93),0,sbx(x=>pc(x.p?x.a/x.p:0))],['Sin atender',fm(sel.s),sel.s?'rd':'ok',0,sbx(x=>fm(x.s))],['Ubicación no disponible',fm(sel.u),'',0,sbx(x=>fm(x.u))],['Stock en buffer',fm(sel.b),'',0,sbx(x=>fm(x.b))],['Principal causa',sel.s?mot[0]:'Sin pendientes','',1]]);
   const ord=bd.slice().sort((a,b)=>pct(b)-pct(a)),cs=CATS.filter(c=>AT.cats.has(c)).map(c=>({c,...sum(R0.filter(r=>r.c===c&&(!AT.day||r.d===AT.day)))})).filter(x=>x.p>0).sort((a,b)=>pct(a)-pct(b)),L=[];
   L.push('Se atendió el '+pc(pct(sel))+' de lo prescrito ('+fm(sel.a)+' de '+fm(sel.p)+' unidades)'+(AT.day?' el '+AT.day.toLowerCase():' en la semana')+'.');
   if(!AT.day&&ord.length>1)L.push('Mejor día: '+dl(ord[0].d)+' con '+pc(pct(ord[0]))+'. Día más bajo: '+dl(ord[ord.length-1].d)+' con '+pc(pct(ord[ord.length-1]))+' ('+fm(ord[ord.length-1].s)+' sin atender).');
   if(cs.length>1)L.push('Categoría con menor atención: '+dl(cs[0].c)+' con '+pc(pct(cs[0]))+' ('+fm(cs[0].s)+' sin atender).');
   if(sel.s)L.push('Principal causa de lo sin atender: '+mot[0].toLowerCase()+' con '+fm(mot[1])+' unidades ('+Math.round(mot[1]/sel.s*100)+'% de lo pendiente).');
+  if(sel.s)L.push('De lo sin atender, '+fm(sel.u)+' unidades están en ubicación no disponible y '+fm(sel.b)+' en stock buffer.');
   $('at-l').innerHTML=LI(L);
   const lab=bd.map(x=>dl(x.d));
   bars('at-c1',lab,[{n:'Prescrito',v:bd.map(x=>x.p),c:'var(--g)'},{n:'Atendido',v:bd.map(x=>x.a),c:'var(--red)'}],{pick:1,sel:AT.day?dl(AT.day):null,lab:(v,i,k)=>k?pc(pct(bd[i])):fm(v)});
-  bars('at-c2',lab,[{n:LB.n,v:bd.map(x=>x.n),c:'var(--g)'},{n:LB.u,v:bd.map(x=>x.u),c:'var(--amb)'},{n:LB.f,v:bd.map(x=>x.f),c:'var(--red)'}],{stack:1,pick:1,sel:AT.day?dl(AT.day):null});
+  bars('at-c2',lab,[{n:LB.n,v:bd.map(x=>x.n),c:'var(--g)'},{n:LB.u,v:bd.map(x=>x.u),c:'var(--amb)'},{n:LB.b,v:bd.map(x=>x.b),c:'#2f6fb3'},{n:LB.f,v:bd.map(x=>x.f),c:'var(--red)'}],{stack:1,pick:1,sel:AT.day?dl(AT.day):null});
   hbars('at-c3',cs.slice().sort((a,b)=>b.p-a.p).map(x=>({l:dl(x.c),v:pct(x),t:pc(x.a/x.p),c:cl(pct(x),.97,.93)==='ok'?'var(--ok)':cl(pct(x),.97,.93)==='am'?'var(--amb)':'var(--red)'})),{max:1,lm:120});
-  donut('at-c4',[{l:LB.n,v:sel.n,c:'var(--g)'},{l:LB.u,v:sel.u,c:'var(--amb)'},{l:LB.f,v:sel.f,c:'var(--red)'}],'sin atender');
-  hstack('at-c5',CATS.filter(c=>AT.cats.has(c)).map(c=>{const o=sum(R0.filter(r=>r.c===c&&(!AT.day||r.d===AT.day)));return {k:dl(c),n:o.n,u:o.u,f:o.f,v:o.s};}).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),[{key:'n',n:LB.n,c:'var(--g)'},{key:'u',n:LB.u,c:'var(--amb)'},{key:'f',n:LB.f,c:'var(--red)'}],sel.s);
-  const T=(x,l)=>'<tr'+(l?' class="tot"':'')+'><td>'+(l||dl(x.d))+'</td><td>'+fm(x.p)+'</td><td>'+fm(x.a)+'</td><td>'+fm(x.s)+'</td><td>'+fm(x.n)+'</td><td>'+fm(x.u)+'</td><td>'+fm(x.f)+'</td><td class="'+sc(pct(x))+'"><b>'+pc(pct(x))+'</b></td></tr>';
-  const H1='<th>Prescrito</th><th>Atendido</th><th>Sin atender</th><th>'+LB.n+'</th><th>'+LB.u+'</th><th>'+LB.f+'</th><th>% atendido</th>';
+  donut('at-c4',[{l:LB.n,v:sel.n,c:'var(--g)'},{l:LB.u,v:sel.u,c:'var(--amb)'},{l:LB.b,v:sel.b,c:'#2f6fb3'},{l:LB.f,v:sel.f,c:'var(--red)'}],'sin atender');
+  hstack('at-c5',CATS.filter(c=>AT.cats.has(c)).map(c=>{const o=sum(R0.filter(r=>r.c===c&&(!AT.day||r.d===AT.day)));return {k:dl(c),n:o.n,u:o.u,b:o.b,f:o.f,v:o.s};}).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),[{key:'n',n:LB.n,c:'var(--g)'},{key:'u',n:LB.u,c:'var(--amb)'},{key:'b',n:LB.b,c:'#2f6fb3'},{key:'f',n:LB.f,c:'var(--red)'}],sel.s);
+  const T=(x,l)=>'<tr'+(l?' class="tot"':'')+'><td>'+(l||dl(x.d))+'</td><td>'+fm(x.p)+'</td><td>'+fm(x.a)+'</td><td>'+fm(x.s)+'</td><td>'+fm(x.n)+'</td><td>'+fm(x.u)+'</td><td>'+fm(x.b)+'</td><td>'+fm(x.f)+'</td><td class="'+sc(pct(x))+'"><b>'+pc(pct(x))+'</b></td></tr>';
+  const H1='<th>Prescrito</th><th>Atendido</th><th>Sin atender</th><th>'+LB.n+'</th><th>'+LB.u+'</th><th>'+LB.b+'</th><th>'+LB.f+'</th><th>% atendido</th>';
   $('at-t1').innerHTML='<tr><th>Día</th>'+H1+'</tr>'+bd.map(x=>T(x)).join('')+T(sum(R0),'Total general');
   let h2='<tr><th>Día</th><th>Categoría</th>'+H1+'</tr>';let di=0;DAYS.filter(d=>!AT.day||d===AT.day).forEach(d=>{let first=1;CATS.filter(c=>AT.cats.has(c)).forEach(c=>{const rr=R0.filter(r=>r.d===d&&r.c===c);if(rr.length){h2+=T({...sum(rr),d}).replace('<td>'+dl(d)+'</td>','<td><b>'+dl(d)+'</b></td><td>'+dl(c)+'</td>').replace('<tr>','<tr class="dg'+(di%2)+(first?' dstart':'')+'">');first=0;}});if(!first)di++;});$('at-t2').innerHTML=h2;};
  draw();document.addEventListener('click',e=>{const b=e.target.closest('#at-c1 [data-pick],#at-c2 [data-pick]');if(b){const d=DAYS.find(x=>dl(x)===b.dataset.pick);AT.day=AT.day===d?null:d;draw();}});}
@@ -7581,9 +7582,9 @@ function txBlock(host,tx,kind){const rows=attrRows(tx),key=kind==='m'?'m':'co',L
  $(id+'-t').innerHTML='<tr><th class="l">'+nm+'</th><th>Calzado</th><th>Accesorio</th><th>Total</th><th>% del total</th></tr>'+L.map(x=>'<tr><td class="l"><b>'+esc(x.k)+'</b></td><td>'+fm(x.CALZADO)+'</td><td>'+fm(x.ACCESORIO)+'</td><td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td></tr>').join('')+'<tr class="tot"><td class="l">Total</td><td>'+fm(L.reduce((a,x)=>a+x.CALZADO,0))+'</td><td>'+fm(L.reduce((a,x)=>a+x.ACCESORIO,0))+'</td><td>'+fm(tot)+'</td><td>100%</td></tr>';}
 function secAttr(){if(!R.attr||!R.attr.rows.length){['mk','co'].forEach(p=>{none(p+'-body',R.attr&&R.attr.msg||'Sin detalle por SKU para esta semana: carga el MAESTRO SKU y el detalle de producción.');$(p+'-body').style.display='block';});return;}
  const draw=()=>{const tx=[{k:'PICKING',l:'Picking'},{k:'PACKING',l:'Packing'}];
-  ['mk','co'].forEach(p=>{if(p==='co')chips(p+'-f','Mostrar',tx,AT2.show,k=>{if(AT2.show.has(k)){if(AT2.show.size>1)AT2.show.delete(k);}else AT2.show.add(k);draw();},true);else $(p+'-f').innerHTML='';
+  ['mk','co'].forEach(p=>{$(p+'-f').innerHTML='';
    chips(p+'-cat','Categoría',[{k:'CALZADO',l:'Calzado'},{k:'ACCESORIO',l:'Accesorio'}],AT2.cat,k=>{if(AT2.cat.has(k)){if(AT2.cat.size>1)AT2.cat.delete(k);}else AT2.cat.add(k);draw();},true);
-   $(p+'-blocks').innerHTML='';['PICKING','PACKING'].forEach(t=>{if(p==='mk'?t==='PICKING':AT2.show.has(t))txBlock($(p+'-blocks'),t,p==='mk'?'m':'c');});});};
+   $(p+'-blocks').innerHTML='';['PICKING'].forEach(t=>{txBlock($(p+'-blocks'),t,p==='mk'?'m':'c');});});};
  draw();}
 // ================= 6 · ÁREA DE PICKING =================
 const AR={day:''};
@@ -7673,7 +7674,7 @@ function secFin(){const el=$('fin-body');if(!el)return;
  const sm=a=>(a||[]).reduce((s,x)=>s+(+x||0),0),seed=(+R.week||0),pk=(arr,o)=>arr[(seed+(o||0))%arr.length];
  const T=tx=>{const X=R.reps&&R.reps[tx];if(!X)return null;let v=0,m=0,top=null;const dt=X.days.map(()=>0);X.tables[0].users.forEach(u=>{const t=sm(u.by);v+=t;m+=sm(u.metaBy);(u.by||[]).forEach((x,i)=>dt[i]+=(+x||0));if(t>0&&(!top||t>top.v))top={u:u.u,v:t};});let bi=-1,li=-1;dt.forEach((x,i)=>{if(x>0){if(bi<0||x>dt[bi])bi=i;if(li<0||x<dt[li])li=i;}});return {v,m,top,best:bi>=0?{l:X.days[bi],v:dt[bi]}:null,low:li>=0&&li!==bi?{l:X.days[li],v:dt[li]}:null};};
  const P=T('PICKING'),K=T('PACKING'),mp=X=>X&&X.m?X.v/X.m:null,pP=mp(P),pK=mp(K);
- const AA=R.aten;let at=null;if(AA&&AA.rows&&AA.rows.length){const S=a=>a.reduce((o,r)=>({p:o.p+r.p,a:o.a+r.a,s:o.s+r.s,n:o.n+r.n,u:o.u+r.u,f:o.f+r.f}),{p:0,a:0,s:0,n:0,u:0,f:0}),t=S(AA.rows);if(t.p){const days=(AA.days||[]).map(d=>({d,...S(AA.rows.filter(r=>r.d===d))})).filter(x=>x.p>0).map(x=>({d:x.d,pc:x.a/x.p})).sort((x,y)=>y.pc-x.pc),cats=(AA.cats||[]).map(c=>({c,...S(AA.rows.filter(r=>r.c===c))})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s),LB=AA.labels||{},cs=[[LB.n,t.n],[LB.u,t.u],[LB.f,t.f]].sort((x,y)=>y[1]-x[1])[0];at={t,pct:t.a/t.p,best:days[0],low:days.length>1?days[days.length-1]:null,cat:cats[0],cause:t.s&&cs[1]>0?cs:null};}}
+ const AA=R.aten;let at=null;if(AA&&AA.rows&&AA.rows.length){const S=a=>a.reduce((o,r)=>({p:o.p+r.p,a:o.a+r.a,s:o.s+r.s,n:o.n+r.n,u:o.u+r.u,b:o.b+(r.b||0),f:o.f+r.f}),{p:0,a:0,s:0,n:0,u:0,b:0,f:0}),t=S(AA.rows);if(t.p){const days=(AA.days||[]).map(d=>({d,...S(AA.rows.filter(r=>r.d===d))})).filter(x=>x.p>0).map(x=>({d:x.d,pc:x.a/x.p})).sort((x,y)=>y.pc-x.pc),cats=(AA.cats||[]).map(c=>({c,...S(AA.rows.filter(r=>r.c===c))})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s),LB=AA.labels||{},cs=[[LB.n,t.n],[LB.u,t.u],[LB.b||'STOCK EN BUFFER',t.b],[LB.f,t.f]].sort((x,y)=>y[1]-x[1])[0];at={t,pct:t.a/t.p,best:days[0],low:days.length>1?days[days.length-1]:null,cat:cats[0],cause:t.s&&cs[1]>0?cs:null};}}
  const lines=String(R.nota||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),nota=lines.length>0;let h='';
  if(nota){h+='<div class="sec" style="margin-top:18px"><h2>9 · Observaciones y comentarios</h2></div><div class="card" style="border-left:4px solid var(--red,#e31b2a)"><ul style="margin:0;padding-left:20px;line-height:1.65">'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';const nv=document.querySelector('.nav');if(nv)nv.insertAdjacentHTML('beforeend','<a href="#sec-fin">9 · Observaciones</a>');}
  const gm=MT&&(pP!=null||pK!=null)?(()=>{const v=(P&&P.m?P.v:0)+(K&&K.m?K.v:0),m=(P&&P.m?P.m:0)+(K&&K.m?K.m:0);return m?v/m:null;})():null;
@@ -7846,7 +7847,7 @@ function findHeader(ws){const ref=ws&&ws['!ref'];if(!ref)return null;const rg=XL
 const DIAORD=['VIERNES','SABADO','DOMINGO','LUNES','MARTES','MIERCOLES','JUEVES'];
 function extraerAtencion(ws,h,wantWeek){
  const H=h.H,ix=f=>H.findIndex(f),c0=h.c0,cF=ix(x=>x==='FILTRO'),cE=ix(x=>x==='ETIQUETA'),cP=ix(x=>x==='PRESCRITO'),cA=ix(x=>x==='ATENDIDO'),cS=ix(x=>x==='SIN ATENDER'),
-  cN=ix(x=>{const y=x.replace(/\s+/g,' ');return (y.indexOf('STOCK')>=0&&y.indexOf('WMS')>=0)||y.indexOf('NO TIENE')>=0;}),cU=ix(x=>x.indexOf('STOCK')>=0&&x.indexOf('UBICACION')>=0),cX=ix(x=>{const y=x.replace(/\s+/g,' ');return y.indexOf('ENCUENTRA')>=0||y==='STOCK ACTIVO';}),cSem=ix(x=>x==='SEMANA'),cDia=ix(x=>x==='DIA');
+  cN=ix(x=>{const y=x.replace(/\s+/g,' ');return (y.indexOf('STOCK')>=0&&y.indexOf('WMS')>=0)||y.indexOf('NO TIENE')>=0;}),cU=ix(x=>x.indexOf('STOCK')>=0&&x.indexOf('UBICACION')>=0),cX=ix(x=>{const y=x.replace(/\s+/g,' ');return y.indexOf('ENCUENTRA')>=0||y==='STOCK ACTIVO';}),cSem=ix(x=>x==='SEMANA'),cDia=ix(x=>x==='DIA'),cT=ix(x=>x.indexOf('TIPO')>=0&&x.indexOf('UBIC')>=0);
  if(cE<0||cP<0||cA<0)throw new Error('El Excel debe traer ETIQUETA, PRESCRITO y ATENDIDO.');
  const g=(r,c)=>{if(c<0)return null;const x=cellAt(ws,r,c0+c);return x?x.v:null;},num=v=>{const x=Number(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:0;};
  const agg=new Map();let day='',wk=null;
@@ -7855,15 +7856,16 @@ function extraerAtencion(ws,h,wantWeek){
   if(f!=null&&String(f).trim()&&!/^TOTAL/.test(nrm(f))){const m=nrm(f).match(/^SEM(?:ANA)?\s*(\d{1,2})\s*[-–]?\s*(.*)$/);if(m){wk=+m[1];day=m[2].trim()||day;}else day=nrm(f);}
   else if(cSem>=0&&cDia>=0&&g(r,cDia)!=null&&String(g(r,cDia)).trim()){const w=parseInt(nrm(g(r,cSem)).replace(/\D/g,''));if(w)wk=w;day=nrm(g(r,cDia));}
   const e=g(r,cE),et=e==null?'':nrm(e);if(!et||/^TOTAL/.test(et)||!day)continue;if(f!=null&&/^TOTAL/.test(nrm(f)))continue;
-  const p=num(g(r,cP)),a=num(g(r,cA));if(!p&&!a)continue;const k=wk+'|'+day+'|'+et;let o=agg.get(k);if(!o){o={w:wk,d:day,c:et,p:0,a:0,s:0,n:0,u:0,f:0};agg.set(k,o);}
-  o.p+=p;o.a+=a;o.s+=cS>=0?num(g(r,cS)):p-a;o.n+=num(g(r,cN));o.u+=num(g(r,cU));o.f+=num(g(r,cX));}
+  const p=num(g(r,cP)),a=num(g(r,cA));if(!p&&!a)continue;const k=wk+'|'+day+'|'+et;let o=agg.get(k);if(!o){o={w:wk,d:day,c:et,p:0,a:0,s:0,n:0,u:0,b:0,f:0};agg.set(k,o);}
+  o.p+=p;o.a+=a;o.s+=cS>=0?num(g(r,cS)):p-a;o.n+=num(g(r,cN));o.f+=num(g(r,cX));
+  {const uv=num(g(r,cU));if(uv){const tp=cT>=0?nrm(g(r,cT)):'';if(tp.indexOf('BUFFER')>=0)o.b+=uv;else o.u+=uv;}}}
  let rows=[...agg.values()];if(!rows.length)throw new Error('No encontré filas de datos en el Excel.');
  const weeks=[...new Set(rows.map(x=>x.w).filter(x=>x!=null))].sort((a,b)=>a-b);let week=weeks.length?(weeks.indexOf(wantWeek)>=0?wantWeek:weeks[weeks.length-1]):null;
  if(week!=null)rows=rows.filter(x=>x.w===week);
  const days=[...new Set(rows.map(x=>x.d))].sort((a,b)=>{const i=DIAORD.indexOf(a),j=DIAORD.indexOf(b);return (i<0?99:i)-(j<0?99:j);}),ord=['CALZADO','ACCESORIOS','INSUMOS','UNIFORMES'],cats=[...new Set(rows.map(x=>x.c))].sort((x,y)=>(ord.indexOf(x)<0?9:ord.indexOf(x))-(ord.indexOf(y)<0?9:ord.indexOf(y)));
- const faltan=[];if(cN<0)faltan.push('NO TIENE STOCK');if(cU<0)faltan.push('STOCK UBICACION NO');if(cX<0)faltan.push('STOCK ACTIVO');
- const tS=rows.reduce((o,x)=>o+x.s,0),tM=rows.reduce((o,x)=>o+x.n+x.u+x.f,0);
- return {faltan,difMot:Math.round(tS-tM),rows:rows.map(x=>({d:x.d,c:x.c,p:x.p,a:x.a,s:x.s,n:x.n,u:x.u,f:x.f})),days,cats,week,semanas:weeks,labels:{n:'SIN STOCK EN UBICACIONES ACTIVAS',u:'UBICACIÓN NO DISPONIBLE',f:'SI TIENE STOCK EN ACTIVO'}};}
+ const faltan=[];if(cN<0)faltan.push('NO TIENE STOCK');if(cU<0)faltan.push('STOCK UBICACION NO');if(cX<0)faltan.push('STOCK ACTIVO');if(cT<0)faltan.push('TIPO UBIC (para separar buffer)');
+ const tS=rows.reduce((o,x)=>o+x.s,0),tM=rows.reduce((o,x)=>o+x.n+x.u+x.b+x.f,0);
+ return {faltan,difMot:Math.round(tS-tM),rows:rows.map(x=>({d:x.d,c:x.c,p:x.p,a:x.a,s:x.s,n:x.n,u:x.u,b:x.b,f:x.f})),days,cats,week,semanas:weeks,labels:{n:'SIN STOCK EN UBICACIONES ACTIVAS',u:'UBICACIÓN NO DISPONIBLE',b:'STOCK EN BUFFER',f:'SI TIENE STOCK EN ACTIVO'}};}
 async function leerAtencionArchivo(file,wantWeek,setMsg){
  const buf=new Uint8Array(await file.arrayBuffer());
  const peek=XLSX.read(buf,{type:'array',sheetRows:25});let cand=null;
