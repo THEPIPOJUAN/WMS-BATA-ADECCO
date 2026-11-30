@@ -7527,13 +7527,13 @@ function secAten(){const A=R.aten;if(!A||!A.rows.length){none('at-body','Sin arc
   chips('at-days','Día',[{k:'',l:'Toda la semana'}].concat(DAYS.map(d=>({k:d,l:dl(d)}))),AT.day||'',k=>{AT.day=k||null;draw();});
   const mot=[[LB.n,sel.n],[LB.u,sel.u],[LB.b,sel.b],[LB.f,sel.f]].sort((a,b)=>b[1]-a[1])[0];
   const cx=CATS.filter(c=>AT.cats.has(c)).map(c=>({c,...sum(R0.filter(r=>r.c===c&&(!AT.day||r.d===AT.day)))})).filter(x=>x.p>0),sbx=f=>subCat(cx.map(x=>[dl(x.c),f(x)]));
-  $('at-k').innerHTML=KP([['Prescrito'+(AT.day?' · '+dl(AT.day):''),fm(sel.p),'',0,sbx(x=>fm(x.p))],['Atendido',fm(sel.a),'',0,sbx(x=>fm(x.a))],['% atendido',pc(pct(sel)),cl(pct(sel),.97,.93),0,sbx(x=>pc(x.p?x.a/x.p:0))],['Sin atender',fm(sel.s),sel.s?'rd':'ok',0,sbx(x=>fm(x.s))],['Ubicación no disponible',fm(sel.u),'',0,sbx(x=>fm(x.u))],['Stock en buffer',fm(sel.b),'',0,sbx(x=>fm(x.b))],['Principal causa',sel.s?mot[0]:'Sin pendientes','',1]]);
+  $('at-k').innerHTML=KP([['Prescrito'+(AT.day?' · '+dl(AT.day):''),fm(sel.p),'',0,sbx(x=>fm(x.p))],['Atendido',fm(sel.a),'',0,sbx(x=>fm(x.a))],['% atendido',pc(pct(sel)),cl(pct(sel),.97,.93),0,sbx(x=>pc(x.p?x.a/x.p:0))],['Sin atender',fm(sel.s),sel.s?'rd':'ok',0,sbx(x=>fm(x.s))],['Sin stock en ubicaciones activas',fm(sel.n),'',0,sbx(x=>fm(x.n))],['Ubicación no disponible',fm(sel.u),'',0,sbx(x=>fm(x.u))],['Stock en buffer',fm(sel.b),'',0,sbx(x=>fm(x.b))],['Sí tiene stock en activo',fm(sel.f),'',0,sbx(x=>fm(x.f))],['Principal causa',sel.s?mot[0]+' · '+fm(mot[1]):'Sin pendientes','',1]]);
   const ord=bd.slice().sort((a,b)=>pct(b)-pct(a)),cs=CATS.filter(c=>AT.cats.has(c)).map(c=>({c,...sum(R0.filter(r=>r.c===c&&(!AT.day||r.d===AT.day)))})).filter(x=>x.p>0).sort((a,b)=>pct(a)-pct(b)),L=[];
   L.push('Se atendió el '+pc(pct(sel))+' de lo prescrito ('+fm(sel.a)+' de '+fm(sel.p)+' unidades)'+(AT.day?' el '+AT.day.toLowerCase():' en la semana')+'.');
   if(!AT.day&&ord.length>1)L.push('Mejor día: '+dl(ord[0].d)+' con '+pc(pct(ord[0]))+'. Día más bajo: '+dl(ord[ord.length-1].d)+' con '+pc(pct(ord[ord.length-1]))+' ('+fm(ord[ord.length-1].s)+' sin atender).');
   if(cs.length>1)L.push('Categoría con menor atención: '+dl(cs[0].c)+' con '+pc(pct(cs[0]))+' ('+fm(cs[0].s)+' sin atender).');
   if(sel.s)L.push('Principal causa de lo sin atender: '+mot[0].toLowerCase()+' con '+fm(mot[1])+' unidades ('+Math.round(mot[1]/sel.s*100)+'% de lo pendiente).');
-  if(sel.s)L.push('De lo sin atender, '+fm(sel.u)+' unidades están en ubicación no disponible y '+fm(sel.b)+' en stock buffer.');
+  if(sel.s)L.push('De lo sin atender: '+fm(sel.f)+' tienen stock en activo, '+fm(sel.u)+' en ubicación no disponible, '+fm(sel.b)+' en stock buffer y '+fm(sel.n)+' sin stock en ubicaciones activas.');
   $('at-l').innerHTML=LI(L);
   const lab=bd.map(x=>dl(x.d));
   bars('at-c1',lab,[{n:'Prescrito',v:bd.map(x=>x.p),c:'var(--g)'},{n:'Atendido',v:bd.map(x=>x.a),c:'var(--red)'}],{pick:1,sel:AT.day?dl(AT.day):null,lab:(v,i,k)=>k?pc(pct(bd[i])):fm(v)});
