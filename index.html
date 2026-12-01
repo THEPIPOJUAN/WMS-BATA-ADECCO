@@ -1633,6 +1633,7 @@ body.v38-tv{--ui:1.25}
       <button class="viewtab" data-view="usuarios">USUARIOS</button>
       <button class="viewtab" data-view="repsem">REPORTE SEMANAL</button>
 <button class="viewtab" data-view="reppend">REPORTE DE PENDIENTES</button>
+      <button class="viewtab" data-view="segatn">SEGUIMIENTO DE ATENCION</button>
     </div>
 
     <div class="optabs" id="opTabs"><button type="button" data-op="PICKING" class="active">PICKING</button><button type="button" data-op="PACKING">PACKING</button><button type="button" data-op="AMBOS">AMBOS</button></div>
@@ -2103,6 +2104,14 @@ body.v38-tv{--ui:1.25}
         <div class="mod-note">Sale de las Corridas de Olas guardadas (PEND-STOCK-RUTA) y de la producción cargada. <b>Pendiente semanas anteriores</b> = foto del lunes (no se descuenta producción); cada día se suma lo <b>prescrito</b> de la semana actual, tomado de PRESCRIPCIONES SEMANALES por fecha de correo (Calzado, Accesorios e Insumos; Uniforme y Acrílico cuentan como Accesorios). La semana va de lunes a domingo: el correo del viernes se atiende la semana siguiente y la producción se cuenta de lunes a domingo, también en fin de semana. <b>Evolutivo</b> = pendiente general menos lo atendido en picking. Pickers: se cuentan los que trabajaron al menos 70% de la jornada (7.5 h). % X PICKER no incluye INSUMOS: no suma sus unidades y no cuenta al picker que solo hizo insumos (si hizo insumos y otras categorías, sí cuenta).</div>
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Fecha de corte (AM)</b><select id="rpFecha" class="pdetsel"></select><button class="btn" id="rpRefresh" type="button">↻ Actualizar</button><button class="btn" id="rpXls" type="button">⬇ Descargar Excel</button><button class="btn" id="rpPdf" type="button">⬇ Descargar PDF</button><button class="btn" id="rpJpg" type="button">⬇ Descargar JPG</button></div>
         <div id="rpBody"></div>
+      </section>
+    </div>
+    <div id="view-segatn" class="viewsection">
+      <section class="opsum"><div class="h">SEGUIMIENTO DE ATENCION</div>
+        <div class="mod-note"><b>Prescrito</b>: sale de PRESCRIPCIONES SEMANALES (fecha del correo). <b>Pendiente ant.</b>: foto del lunes de la Corrida de Olas. <b>Proyección</b>: sale de USUARIOS (meta de la categoría × horas, solo quienes asisten) y es el total de picking, sin insumos (no se divide por categoría; SOLI = todas las categorías de picking menos PRE PACK, PRE PACK = solo la categoría PRE PACK). En TODAS la producción tampoco incluye insumos. <b>Producción</b>: la producción de picking cargada cada día. <b>Cumplimiento</b> = Producción / Proyección.</div>
+        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Fecha de corte (AM)</b><select id="saFecha" class="pdetsel"></select><button class="btn" id="saRefresh" type="button">↻ Actualizar</button></div>
+        <div class="sa-sel"><div class="sa-g"><span class="sa-l">CATEGORIA</span><div id="saCat"></div></div><div class="sa-g"><span class="sa-l">SOLI / PRE PACK</span><div id="saTipo"></div></div></div>
+        <div id="saBody"></div>
       </section>
     </div>
     <div id="view-maestro" class="viewsection">
@@ -6734,7 +6743,9 @@ const personasU=()=>personas().filter(x=>x.src==='U');   // las que están en la
 const CAT_PICK=['INICIANDO','INTERMEDIO','MZN04','ANTIGUOS','PRE PACK'],CAT_PACK=['EMBALADOR','ENCAJADOR'];
 const catN=c=>{const x=nrm(c);return x==='ANTIGUO'?'ANTIGUOS':(x==='OTROS'?'OTRO':x);};
 // Día seleccionado del resumen (por defecto HOY) y asistencia guardada de esa semana
-function diaSel(){const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),hoy=new Date(),cm0=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-((hoy.getDay()+6)%7)),sy=+(($$('asisYear')||{}).value),sw=+(($$('asisWeek')||{}).value),mon=(sy&&sw)?(()=>{const j=new Date(sy,0,4);return new Date(sy,0,4-((j.getDay()+6)%7)+7*(sw-1));})():cm0,
+window.__projDia=function(isoD){const out={};try{const p=isoD.split('-').map(Number),di=(new Date(p[0],p[1]-1,p[2]).getDay()+6)%7,mon=new Date(p[0],p[1]-1,p[2]-di),wn=isoWk(mon),rec=(window.ASISTENCIA||{})[wn.y+'-W'+String(wn.w).padStart(2,'0')]||{},hrs=di===5?3.75:7.5,cm=c=>{const k=Object.keys(window.METACAT||{}).find(x=>catN(x)===c);return k==null?0:Number(window.METACAT[k])||0;};
+ personas().forEach(x=>{const m=metaDe(x.r),c=catN(m&&window.__catAt?window.__catAt(m,isoD):(m&&m.categoria)||''),y=rec[nk(x.r)];if(!c||!(y&&y['d'+di]==='A')||CAT_PICK.indexOf(c)<0)return;out[c]=(out[c]||0)+cm(c)*hrs;});}catch(e){}return out;};
+ function diaSel(){const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'),hoy=new Date(),cm0=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-((hoy.getDay()+6)%7)),sy=+(($$('asisYear')||{}).value),sw=+(($$('asisWeek')||{}).value),mon=(sy&&sw)?(()=>{const j=new Date(sy,0,4);return new Date(sy,0,4-((j.getDay()+6)%7)+7*(sw-1));})():cm0,
   nd=(window.__asisDom&&window.__asisDom((w0=>w0.y+'-W'+String(w0.w).padStart(2,'0'))(isoWk(mon))))?7:6,
   dias=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].slice(0,nd).map((n,i)=>{const x=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);return {n,d:iso(x),l:n+' '+String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')};}),
   hI=iso(hoy),td=dias.some(x=>x.d===US.catDia)?US.catDia:(dias.some(x=>x.d===hI)?hI:dias[0].d),di=dias.findIndex(x=>x.d===td),wn=isoWk(mon),wkKey=wn.y+'-W'+String(wn.w).padStart(2,'0');
@@ -7408,9 +7419,15 @@ body.tv .tvbar:hover{opacity:1}
 </script>
 <script type="text/plain" id="rep-body"><div class="wrap">
 <div class="hd"><div class="logo"><b>Bata</b><span>Adecco</span></div><div><h1 id="rp-title"></h1><p id="rp-sub"></p></div><div class="tools noprint"><button type="button" id="rpTheme">🌙 Oscuro</button><button type="button" id="rpTv">📺 Modo pantalla</button></div><div class="tvbar noprint"><button type="button" data-tv="prev">◀</button><button type="button" data-tv="next">▶</button><button type="button" data-tv="minus">A−</button><button type="button" data-tv="plus">A+</button><button type="button" data-tv="exit">✕ Salir</button></div></div>
-<div class="nav"><a href="#sec-dia">Resumen semanal</a><a href="#sec-asist">1 · Asistencia</a><a href="#sec-aten">2 · % de atención</a><a href="#sec-prod">3 · Picking vs Packing</a><a href="#sec-marca">4 · Marcas y categorías</a><a href="#sec-colec">5 · Colección</a><a href="#sec-area">6 · Área de picking</a><a href="#sec-pick">7 · Reporte Picking</a><a href="#sec-pack">8 · Reporte Packing</a></div>
+<div class="nav"><a href="#sec-dia">Resumen semanal</a><a href="#sec-asist">1 · Asistencia</a><a href="#sec-aten">2 · % de atención</a><a href="#sec-marca">3 · Marcas y categorías</a><a href="#sec-colec">4 · Colección</a><a href="#sec-area">5 · Área de picking</a><a href="#sec-pick">6 · Reporte Picking</a><a href="#sec-pack">7 · Reporte Packing</a></div>
 
-<section id="sec-dia"><div class="sec"><h2>Resumen semanal</h2></div><div class="chips" id="dy-f"></div><div id="dy-body"></div></section>
+<section id="sec-dia"><div class="sec"><h2>Resumen semanal</h2></div><div class="chips" id="dy-f"></div><div id="dy-body"></div>
+<h3 style="margin:22px 0 8px">Producción Picking vs Packing (sin insumos)</h3><div id="pr-body">
+<div class="kpis" id="pr-k"></div><div class="card"><h3>Lectura ejecutiva</h3><ul class="lect" id="pr-l"></ul></div>
+<div class="grid"><div class="card"><h3>Unidades por día</h3><div class="leg"><span><i style="background:var(--g)"></i>Picking</span><span><i style="background:var(--red)"></i>Packing</span></div><div id="pr-c"></div></div><div class="card"><h3>Participación de la semana</h3><div id="pr-d"></div></div></div>
+<div class="grid"><div class="card"><h3>Top 3 Picking</h3><div id="pr-t3-PICKING"></div></div><div class="card"><h3>Top 3 Packing</h3><div id="pr-t3-PACKING"></div></div></div>
+<div class="card" style="margin-top:12px"><h3>Comparativo por día</h3><div class="tw"><table id="pr-t"></table></div></div>
+</div></section>
 
 <section id="sec-asist"><div class="sec"><h2>1 · Asistencia semanal · Picking &amp; Packing</h2></div><div id="as-body">
 <div id="as-w"></div><div class="kpis" id="as-k"></div>
@@ -7431,32 +7448,25 @@ body.tv .tvbar:hover{opacity:1}
 <div class="card"><div class="vdh"><h3>Detalle por día y categoría</h3><button type="button" class="vd" data-vd="at-t2w">VER DETALLE</button></div><div id="at-t2w" class="vdbox" style="display:none"><div class="tw"><table id="at-t2"></table></div><div class="foot"><span>Semáforo: verde ≥ 97% · ámbar 93% a 97% · rojo &lt; 93%</span></div></div></div>
 </div></section>
 
-<section id="sec-prod"><div class="sec"><h2>3 · Producción Picking vs Packing (sin insumos)</h2></div><div id="pr-body">
-<div class="kpis" id="pr-k"></div><div class="card"><h3>Lectura ejecutiva</h3><ul class="lect" id="pr-l"></ul></div>
-<div class="grid"><div class="card"><h3>Unidades por día</h3><div class="leg"><span><i style="background:var(--g)"></i>Picking</span><span><i style="background:var(--red)"></i>Packing</span></div><div id="pr-c"></div></div><div class="card"><h3>Participación de la semana</h3><div id="pr-d"></div></div></div>
-<div class="grid"><div class="card"><h3>Top 3 Picking</h3><div id="pr-t3-PICKING"></div></div><div class="card"><h3>Top 3 Packing</h3><div id="pr-t3-PACKING"></div></div></div>
-<div class="card" style="margin-top:12px"><h3>Comparativo por día</h3><div class="tw"><table id="pr-t"></table></div></div>
-</div></section>
 
-<section id="sec-marca"><div class="sec"><h2>4 · Producción por marcas y categorías · Picking</h2></div><div id="mk-body"><div class="chips" id="mk-f"></div><div class="chips" id="mk-cat"></div><div id="mk-blocks"></div></div></section>
+<section id="sec-marca"><div class="sec"><h2>3 · Producción por marcas y categorías · Picking</h2></div><div id="mk-body"><div class="chips" id="mk-f"></div><div class="chips" id="mk-cat"></div><div id="mk-blocks"></div></div></section>
 
-<section id="sec-colec"><div class="sec"><h2>5 · Producción por colección · Picking</h2></div><div id="co-body"><div class="chips" id="co-f"></div><div class="chips" id="co-cat"></div><div id="co-blocks"></div></div></section>
+<section id="sec-colec"><div class="sec"><h2>4 · Producción por colección · Picking</h2></div><div id="co-body"><div class="chips" id="co-f"></div><div class="chips" id="co-cat"></div><div id="co-blocks"></div></div></section>
 
-<section id="sec-area"><div class="sec"><h2>6 · Producción por área de picking</h2></div><div id="ar-body">
+<section id="sec-area"><div class="sec"><h2>5 · Producción por área de picking</h2></div><div id="ar-body">
 <div class="chips" id="ar-f"></div><div class="kpis" id="ar-k"></div>
 <div class="grid"><div class="card"><h3>Unidades por área</h3><div id="ar-c"></div></div><div class="card"><h3>Participación por área</h3><div id="ar-d"></div></div></div>
-<div class="card" style="margin-top:12px"><h3>Áreas por día (top 6)</h3><div id="ar-s"></div></div>
 <div class="card"><div class="vdh"><h3>Detalle por área y día</h3><button type="button" class="vd" data-vd="ar-tw">VER DETALLE</button></div><div id="ar-tw" class="sc vdbox" style="display:none"><table id="ar-t"></table></div></div>
 </div></section>
 
-<section id="sec-pick"><div class="sec"><h2>7 · Reporte de Picking</h2></div><div id="pk-body">
+<section id="sec-pick"><div class="sec"><h2>6 · Reporte de Picking</h2></div><div id="pk-body">
 <div class="kpis" id="pk-k"></div>
 <div class="grid"><div class="card"><h3>Producción diaria por categoría</h3><div id="pk-c1"></div></div><div class="card"><h3>Producción diaria SOLI PACK / PRE PACK</h3><div id="pk-c2"></div></div></div>
 <div class="card" style="margin-top:12px"><h3>Resumen de producción (sin insumos)</h3><div class="tw"><table id="pk-s"></table></div></div>
 <div class="card"><h3 id="pk-tt"></h3><div class="chips" id="pk-flt"></div><div class="chips"><input class="inp" id="pk-q" placeholder="Buscar por nombre o usuario…"></div><div class="sc"><table id="pk-t"></table></div></div>
 </div></section>
 
-<section id="sec-pack"><div class="sec"><h2>8 · Reporte de Packing</h2></div><div id="pa-body">
+<section id="sec-pack"><div class="sec"><h2>7 · Reporte de Packing</h2></div><div id="pa-body">
 <div class="kpis" id="pa-k"></div>
 <div class="grid"><div class="card"><h3>Producción diaria por categoría</h3><div id="pa-c1"></div></div><div class="card"><h3>Producción diaria SOLI PACK / PRE PACK</h3><div id="pa-c2"></div></div></div>
 <div class="card" style="margin-top:12px"><h3>Resumen de producción (sin insumos)</h3><div class="tw"><table id="pa-s"></table></div></div>
@@ -7562,14 +7572,14 @@ function attrRows(tx){return(R.attr&&R.attr.rows||[]).filter(r=>AT2.cat.has(r.c)
 function agg(rows,key){const m=new Map();rows.forEach(r=>{const k=r[key]||'SIN DATO';let o=m.get(k);if(!o){o={k,CALZADO:0,ACCESORIO:0,v:0};m.set(k,o);}o[r.c]+=r.v;o.v+=r.v;});return[...m.values()].sort((a,b)=>b.v-a.v);}
 // barras horizontales apiladas: cada nombre tiene su propia fila, así nunca se tapan entre sí
 function hpres(el,items){if(!items.length){none(el,'Sin datos.');return;}
- const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=210,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>Math.max(x.pr,x.v)));let g='';
+ const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=230,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>Math.max(x.pr,x.v)));let g='';
  g+='<rect x="0" y="6" width="12" height="12" rx="3" style="fill:var(--ln)" opacity=".9"/><text class="t2" x="18" y="17" font-size="13">Prescrito</text>';
  let lgx=96;SER.forEach(s=>{g+='<rect x="'+lgx+'" y="6" width="12" height="12" rx="3" style="fill:'+s.c+'"/><text class="t2" x="'+(lgx+18)+'" y="17" font-size="13">Atendido '+esc(s.n.toLowerCase())+'</text>';lgx+=60+String(s.n).length*8;});
  items.forEach((x,i)=>{const y=30+i*rh,tp=x.pr>0?Math.max(2,tw*x.pr/mx):0;let cx=Lm;
   g+='<text class="t1" x="0" y="'+(y+21)+'" font-size="15" font-weight="700">'+esc(String(x.k).slice(0,30))+'</text>';
   if(tp>0)g+='<rect x="'+Lm+'" y="'+(y+3)+'" width="'+tp+'" height="'+(rh-10)+'" rx="5" style="fill:var(--ln)" opacity=".7"><title>'+esc(x.k+' · prescrito: '+fm(x.pr))+'</title></rect>';
   SER.forEach(s=>{const v=x[s.key]||0;if(v>0){const w=Math.max(2,tw*v/mx);g+='<rect x="'+cx+'" y="'+(y+5)+'" width="'+w+'" height="'+(rh-14)+'" style="fill:'+s.c+'"><title>'+esc(x.k+' · atendido '+s.n.toLowerCase()+': '+fm(v))+'</title></rect>'+(w>52?'<text x="'+(cx+w/2)+'" y="'+(y+21)+'" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">'+fm(v)+'</text>':'');cx+=w;}});
-  g+='<text class="t1" x="'+(W-4)+'" y="'+(y+21)+'" font-size="14" font-weight="700" text-anchor="end">'+fm(x.v)+' / '+fm(x.pr)+' <tspan class="t2" font-size="13" font-weight="400">· '+(x.pr?pc(x.v/x.pr):'s/prescrito')+'</tspan></text>';});
+  g+='<text class="t1" x="'+(W-4)+'" y="'+(y+21)+'" font-size="14" font-weight="700" text-anchor="end">'+fm(x.v)+' <tspan class="t2" font-size="13" font-weight="400">· '+(x.pr?pc(x.v/x.pr)+' de '+fm(x.pr):'s/prescrito')+'</tspan></text>';});
  $(el).innerHTML=sv(W,H,g);}
 function hstack(el,items,series,tot){if(!items.length){none(el,'Sin datos.');return;}
  const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=150,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>x.v));let g='';
@@ -7588,7 +7598,7 @@ function txBlock(host,tx,kind){const rows=attrRows(tx),key=kind==='m'?'m':'co',L
  let PM=null,PIall=null,totPres=0;
  if(hasPres){PM=new Map();R.attr.pres.filter(x=>AT2.cat.has(x.c)).forEach(x=>{PM.set(x.m,(PM.get(x.m)||0)+x.p);});totPres=[...PM.values()].reduce((a,x)=>a+x,0);
   const LM=new Map(L.map(x=>[x.k,x]));PIall=[...new Set([...LM.keys(),...PM.keys()])].map(k=>{const l=LM.get(k)||{CALZADO:0,ACCESORIO:0,v:0};return {k,CALZADO:l.CALZADO,ACCESORIO:l.ACCESORIO,v:l.v,pr:PM.get(k)||0};}).sort((a,b)=>b.pr-a.pr||b.v-a.v);}
- const h='<div class="txblock"><h3 class="txh">'+TXN[tx]+'</h3><div class="kpis" id="'+id+'-k"></div><div class="card ch"><h3>'+(hasPres?'Marcas · prescrito vs atención (top 12 por prescrito)':pl+' por categoría (top 12)')+'</h3><div id="'+id+'-c"></div></div><div class="grid"><div class="card"><h3>Calzado vs accesorio</h3><div id="'+id+'-d"></div></div>'+(kind==='m'?'<div class="card"><div class="vdh"><h3>Por género RIMS</h3><button type="button" class="vd" data-vd="'+id+'-gw">'+(VD.has(id+'-gw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-g"></div><div id="'+id+'-gw" class="sc vdbox" style="display:'+(VD.has(id+'-gw')?'block':'none')+'"><table id="'+id+'-gt"></table></div></div>':'')+'</div><div class="card"><div class="vdh"><h3>Detalle por '+nm.toLowerCase()+'</h3><button type="button" class="vd" data-vd="'+id+'-tw">'+(VD.has(id+'-tw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-tw" class="sc vdbox" style="display:'+(VD.has(id+'-tw')?'block':'none')+'"><table id="'+id+'-t"></table></div></div></div>';
+ const h='<div class="txblock"><h3 class="txh">'+TXN[tx]+'</h3><div class="kpis" id="'+id+'-k"></div><div class="card ch"><h3>'+(hasPres?'Marcas · prescrito vs atención (top 12 por prescrito)':pl+' por categoría (top 12)')+'</h3><div id="'+id+'-c"></div></div><div class="grid"><div class="card"><h3>Calzado vs accesorio</h3><div id="'+id+'-d"></div></div>'+(kind==='m'?'<div class="card"><div class="vdh"><h3>Por género RIMS</h3><button type="button" class="vd" data-vd="'+id+'-gw">'+(VD.has(id+'-gw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-g"></div><div id="'+id+'-gw" class="sc vdbox" style="display:'+(VD.has(id+'-gw')?'block':'none')+'"><table id="'+id+'-gt"></table></div></div>':'')+'</div>'+(kind==='m'?'':'<div class="card"><div class="vdh"><h3>Detalle por '+nm.toLowerCase()+'</h3><button type="button" class="vd" data-vd="'+id+'-tw">'+(VD.has(id+'-tw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-tw" class="sc vdbox" style="display:'+(VD.has(id+'-tw')?'block':'none')+'"><table id="'+id+'-t"></table></div></div>')+'</div>';
  host.insertAdjacentHTML('beforeend',h);
  $(id+'-k').innerHTML=KP([['Unidades '+TXN[tx]+' (sin insumos)',fm(tot)]].concat(hasPres?[['Prescrito (marcas)',fm(totPres)],['Atención vs prescrito',totPres?pc(tot/totPres):'-']]:[]).concat([[pl,fm(L.length)],[nm+' líder',L[0]?L[0].k:'-','',1],['Participación líder',L[0]&&tot?pc(L[0].v/tot):'-']]))+cuadre(tx);
  if(hasPres)hpres(id+'-c',PIall.slice(0,12));else{hstack(id+'-c',L.slice(0,12),SER,tot);if(kind==='m'&&tx==='PICKING')$(id+'-c').insertAdjacentHTML('afterend','<div class="foot"><span>Para ver el prescrito por marca, vuelve a cargar el Excel de % de atención con la hoja de detalle (la que trae el SKU de cada línea).</span></div>');}
@@ -7601,7 +7611,7 @@ function txBlock(host,tx,kind){const rows=attrRows(tx),key=kind==='m'?'m':'co',L
   if(GL.length&&GL.every(o=>[...o.c.keys()].every(k=>k==='SIN DATO'||k==='SIN MAESTRO')))gh+='<tr><td class="l" colspan="4"><i>El MAESTRO cargado no trae la columna CATEGORY RIMS: vuelve a cargar el maestro con esa columna para ver las categorías.</i></td></tr>';
   $(id+'-gt').innerHTML=gh;}
  const LT=hasPres?PIall:L,tp=hasPres;
- $(id+'-t').innerHTML='<tr><th class="l">'+nm+'</th><th>Calzado</th><th>Accesorio</th><th>Total</th><th>% del total</th>'+(tp?'<th>Prescrito</th><th>% vs prescrito</th>':'')+'</tr>'+LT.map(x=>'<tr><td class="l"><b>'+esc(x.k)+'</b></td><td>'+fm(x.CALZADO)+'</td><td>'+fm(x.ACCESORIO)+'</td><td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td>'+(tp?'<td>'+fm(x.pr)+'</td><td>'+(x.pr?pc(x.v/x.pr):'-')+'</td>':'')+'</tr>').join('')+'<tr class="tot"><td class="l">Total</td><td>'+fm(L.reduce((a,x)=>a+x.CALZADO,0))+'</td><td>'+fm(L.reduce((a,x)=>a+x.ACCESORIO,0))+'</td><td>'+fm(tot)+'</td><td>100%</td>'+(tp?'<td>'+fm(totPres)+'</td><td>'+(totPres?pc(tot/totPres):'-')+'</td>':'')+'</tr>';}
+ if($(id+'-t'))$(id+'-t').innerHTML='<tr><th class="l">'+nm+'</th><th>Calzado</th><th>Accesorio</th><th>Total</th><th>% del total</th>'+(tp?'<th>Prescrito</th><th>% vs prescrito</th>':'')+'</tr>'+LT.map(x=>'<tr><td class="l"><b>'+esc(x.k)+'</b></td><td>'+fm(x.CALZADO)+'</td><td>'+fm(x.ACCESORIO)+'</td><td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td>'+(tp?'<td>'+fm(x.pr)+'</td><td>'+(x.pr?pc(x.v/x.pr):'-')+'</td>':'')+'</tr>').join('')+'<tr class="tot"><td class="l">Total</td><td>'+fm(L.reduce((a,x)=>a+x.CALZADO,0))+'</td><td>'+fm(L.reduce((a,x)=>a+x.ACCESORIO,0))+'</td><td>'+fm(tot)+'</td><td>100%</td>'+(tp?'<td>'+fm(totPres)+'</td><td>'+(totPres?pc(tot/totPres):'-')+'</td>':'')+'</tr>';}
 function secAttr(){if(!R.attr||!R.attr.rows.length){['mk','co'].forEach(p=>{none(p+'-body',R.attr&&R.attr.msg||'Sin detalle por SKU para esta semana: carga el MAESTRO SKU y el detalle de producción.');$(p+'-body').style.display='block';});return;}
  const draw=()=>{const tx=[{k:'PICKING',l:'Picking'},{k:'PACKING',l:'Packing'}];
   ['mk','co'].forEach(p=>{$(p+'-f').innerHTML='';
@@ -7617,7 +7627,6 @@ function secArea(){const A=R.area;if(!A||!A.rows.length){none('ar-body','Sin det
   $('ar-k').innerHTML=KP([['Unidades Picking',fm(tot)],['Áreas',fm(L.length)],['Área líder',L[0]?L[0].a:'-','',1],['Participación líder',L[0]&&tot?pc(L[0].v/tot):'-']]);
   hbars('ar-c',L.slice(0,15).map(x=>({l:x.a,v:x.v,t:fm(x.v)+' · '+pc(tot?x.v/tot:0)})),{one:1,lm:150,rm:160});
   donut('ar-d',L.slice(0,7).map(x=>({l:x.a,v:x.v})),'unidades');
-  bars('ar-s',days,L.slice(0,6).map((x,k)=>({n:x.a,v:days.map(d=>x.by[d]||0)})),{stack:1});
   $('ar-t').innerHTML='<tr><th class="l">Área</th>'+days.map(d=>'<th>'+d+'</th>').join('')+'<th>Total</th><th>%</th></tr>'+L.map(x=>'<tr><td class="l"><b>'+esc(x.a)+'</b></td>'+days.map(d=>'<td>'+fm(x.by[d]||0)+'</td>').join('')+'<td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td></tr>').join('');};
  window.__areaDraw=draw;draw();document.addEventListener('click',e=>{const b=e.target.closest('#ar-s [data-pick]');if(b){AR.day=AR.day===b.dataset.pick?'':b.dataset.pick;draw();}});}
 // ================= 7 y 8 · REPORTES PICKING / PACKING =================
@@ -7665,21 +7674,21 @@ function atenCard(lab,dn){const A=R.aten;if(!A||!A.rows||!A.rows.length)return '
 function top3(L,X,di){if(!L.length)return '<div class="empty">Sin datos.</div>';
  if(MT){const A=L.filter(x=>x.m>0).map(x=>({u:x.u,v:x.v,p:x.v/x.m})).sort((a,b)=>b.p-a.p||b.v-a.v);if(!A.length)return '<div class="empty">Sin meta registrada.</div>';return '<div class="top3">'+A.slice(0,3).map((x,i)=>'<div><small>Top '+(i+1)+' · % meta</small><b>'+pc(x.p)+'</b>'+esc(x.u)+'<small>'+fm(x.v)+' u.</small>'+(X?catSub(catSplit(X,x.u,di)):'')+'</div>').join('')+'</div>';}
  const A=L.slice().sort((a,b)=>b.v-a.v);return '<div class="top3">'+A.slice(0,3).map((x,i)=>'<div><small>Top '+(i+1)+' · cantidad</small><b>'+fm(x.v)+'</b>'+esc(x.u)+(X?catSub(catSplit(X,x.u,di)):'')+'</div>').join('')+'</div>';}
-function kpiMeta(L,tot,met,p,lab){return MT?[['Meta '+lab,met?fm(met):'-'],['Cumplimiento',p==null?'-':pc(p),p==null?'':cl(p,R.umbral.verde,R.umbral.ambar)]]:[['Promedio por operario',L.length?fm(tot/L.length):'-'],['Mayor picado',L.length?fm(Math.max.apply(null,L.map(x=>x.v)))+' · '+L.slice().sort((a,b)=>b.v-a.v)[0].u:'-','',1]];}
+function kpiMeta(L,tot,met,p,lab,Q){return MT?[['Meta '+lab,met?fm(met):'-'],['Cumplimiento',p==null?'-':pc(p),p==null?'':cl(p,R.umbral.verde,R.umbral.ambar)]]:[['Promedio por operario',Q?(Q.n?fm(Q.tot/Q.n):'-'):(L.length?fm(tot/L.length):'-')],['Mayor picado',L.length?fm(Math.max.apply(null,L.map(x=>x.v)))+' · '+L.slice().sort((a,b)=>b.v-a.v)[0].u:'-','',1]];}
 function secDia(){const D=diasSemana();if(!D.length){none('dy-body','Sin fechas para el resumen del día.');return;}
  chips('dy-f','Día',[{k:'',l:'Toda la semana'}].concat(D.map(d=>({k:String(d.i),l:d.l}))),DYS.i==null?'':String(DYS.i),k=>{DYS.i=k===''?null:+k;refreshDay();});
  if(DYS.i==null){$('dy-body').innerHTML=weekCards()+'<div id="dy-hr"></div>';weekArea();return;}
- const d=D[DYS.i];let ah='',AL=null;{const a=R.area,rp=R.reps&&R.reps.PICKING;if(a&&rp){const lb=(a.days||[])[rp.datesISO.indexOf(d.iso)];if(lb){const m=new Map();a.rows.forEach(r=>{if(r.d===lb)m.set(r.a,(m.get(r.a)||0)+r.n);});AL=[...m].map(([k,v])=>({l:k,v})).sort((x,y)=>y.v-x.v).slice(0,6);ah='<div class="card"><h3>Áreas de picking · '+esc(d.l)+'</h3><div id="dy-ar"></div></div>';}}}
+ const d=D[DYS.i];let ah='',AL=null;
  let h='<div class="grid" style="grid-template-columns:1fr">'+atenCard(esc(d.l),dnOf(d.l))+ah;
  ['PICKING','PACKING'].forEach(tx=>{const X=R.reps&&R.reps[tx],idx=X?X.datesISO.indexOf(d.iso):-1;if(!X||idx<0){h+='<div class="card"><h3>'+TXN[tx]+' · '+esc(d.l)+'</h3><div class="empty">Sin producción este día.</div></div>';return;}
   const L=X.tables[0].users.map(u=>({u:u.u,v:(u.by||[])[idx]||0,m:(u.metaBy||[])[idx]||0})).filter(x=>x.v>0);let tot=0,met=0;L.forEach(x=>{tot+=x.v;met+=x.m;});L.sort((a,b)=>b.v-a.v);const p=met?tot/met:null;
   h+='<div class="card"><h3>'+TXN[tx]+' · '+esc(d.l)+'</h3><div class="kpis">'+KP([['Unidades (sin insumos)',fm(tot),'',0,catSub(catSplit(X,null,idx))],['Operarios',fm(L.length)],...kpiMeta(L,tot,met,p,'del día')])+'</div><h3 style="margin-top:10px">Top 3 del día</h3>'+top3(L,X,idx)+'</div>';});
  $('dy-body').innerHTML=h+'</div><div id="dy-hr"></div>';if(AL)hbars('dy-ar',AL,{one:1,lm:150});showHr(DYS.i);}
 // Un reporte por día (toda la semana); al hacer clic en un día se abre abajo su detalle por hora
-function weekCards(){const AR=(R.area&&R.area.rows.length)?'<div class="card"><h3>Áreas de picking · semana</h3><div id="dy-ar"></div></div>':'';let h='<div class="grid" style="grid-template-columns:1fr">'+atenCard('semana',null)+AR;
+function weekCards(){let h='<div class="grid" style="grid-template-columns:1fr">'+atenCard('semana',null);
  ['PICKING','PACKING'].forEach(tx=>{const X=R.reps&&R.reps[tx];if(!X){h+='<div class="card"><h3>'+TXN[tx]+' · semana</h3><div class="empty">Sin producción esta semana.</div></div>';return;}
-  const sm=a=>(a||[]).reduce((s,x)=>s+(+x||0),0),L=X.tables[0].users.map(u=>({u:u.u,v:sm(u.by),m:sm(u.metaBy)})).filter(x=>x.v>0);let tot=0,met=0;L.forEach(x=>{tot+=x.v;met+=x.m;});L.sort((a,b)=>b.v-a.v);const p=met?tot/met:null;
-  h+='<div class="card"><h3>'+TXN[tx]+' · semana</h3><div class="kpis">'+KP([['Unidades (sin insumos)',fm(tot),'',0,catSub(catSplit(X,null,null))],['Operarios',fm(L.length)],...kpiMeta(L,tot,met,p,'de la semana')])+'</div><h3 style="margin-top:10px">Top 3 de la semana</h3>'+top3(L,X,null)+'</div>';});
+  const sm=a=>(a||[]).reduce((s,x)=>s+(+x||0),0),jd=X.datesISO||[],expH=u=>(u.by||[]).reduce((s,v,i)=>{if(!(+v>0))return s;const w=jd[i]?new Date(jd[i]+'T00:00:00Z').getUTCDay():1;return s+7.5*((w===6||w===0)?0.5:1);},0),L=X.tables[0].users.map(u=>({u:u.u,v:sm(u.by),m:sm(u.metaBy),ok:(+u.hrs||0)>=0.7*expH(u)&&expH(u)>0})).filter(x=>x.v>0);let tot=0,met=0,qn=0,qt=0;L.forEach(x=>{tot+=x.v;met+=x.m;if(x.ok){qn++;qt+=x.v;}});L.sort((a,b)=>b.v-a.v);const p=met?tot/met:null;
+  h+='<div class="card"><h3>'+TXN[tx]+' · semana</h3><div class="kpis">'+KP([['Unidades (sin insumos)',fm(tot),'',0,catSub(catSplit(X,null,null))],['Operarios (≥ 70% de horas)',fm(qn)],...kpiMeta(L,tot,met,p,'de la semana',{n:qn,tot:qt})])+'</div><h3 style="margin-top:10px">Top 3 de la semana</h3>'+top3(L,X,null)+'</div>';});
  return h+'</div>';}
 function weekArea(){if(!$('dy-ar'))return;const m=new Map();R.area.rows.forEach(r=>m.set(r.a,(m.get(r.a)||0)+r.n));hbars('dy-ar',[...m].map(([k,v])=>({l:k,v})).sort((x,y)=>y.v-x.v).slice(0,6),{one:1,lm:150});}
 function showHr(i){const el=$('dy-hr');if(!el)return;if(i==null){el.innerHTML='';return;}const d=diasSemana()[i];if(!d){el.innerHTML='';return;}
@@ -7698,7 +7707,7 @@ function secFin(){const el=$('fin-body');if(!el)return;
  const P=T('PICKING'),K=T('PACKING'),mp=X=>X&&X.m?X.v/X.m:null,pP=mp(P),pK=mp(K);
  const AA=R.aten;let at=null;if(AA&&AA.rows&&AA.rows.length){const S=a=>a.reduce((o,r)=>({p:o.p+r.p,a:o.a+r.a,s:o.s+r.s,n:o.n+r.n,u:o.u+r.u,b:o.b+(r.b||0),f:o.f+r.f}),{p:0,a:0,s:0,n:0,u:0,b:0,f:0}),t=S(AA.rows);if(t.p){const days=(AA.days||[]).map(d=>({d,...S(AA.rows.filter(r=>r.d===d))})).filter(x=>x.p>0).map(x=>({d:x.d,pc:x.a/x.p})).sort((x,y)=>y.pc-x.pc),cats=(AA.cats||[]).map(c=>({c,...S(AA.rows.filter(r=>r.c===c))})).filter(x=>x.s>0).sort((x,y)=>y.s-x.s),LB=AA.labels||{},cs=[[LB.n,t.n],[LB.u,t.u],[LB.b||'STOCK EN BUFFER',t.b],[LB.f,t.f]].sort((x,y)=>y[1]-x[1])[0];at={t,pct:t.a/t.p,best:days[0],low:days.length>1?days[days.length-1]:null,cat:cats[0],cause:t.s&&cs[1]>0?cs:null};}}
  const lines=String(R.nota||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean),nota=lines.length>0;let h='';
- if(nota){h+='<div class="sec" style="margin-top:18px"><h2>9 · Observaciones y comentarios</h2></div><div class="card" style="border-left:4px solid var(--red,#e31b2a)"><ul style="margin:0;padding-left:20px;line-height:1.65">'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';const nv=document.querySelector('.nav');if(nv)nv.insertAdjacentHTML('beforeend','<a href="#sec-fin">9 · Observaciones</a>');}
+ if(nota){h+='<div class="sec" style="margin-top:18px"><h2>8 · Observaciones y comentarios</h2></div><div class="card" style="border-left:4px solid var(--red,#e31b2a)"><ul style="margin:0;padding-left:20px;line-height:1.65">'+lines.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';const nv=document.querySelector('.nav');if(nv)nv.insertAdjacentHTML('beforeend','<a href="#sec-fin">9 · Observaciones</a>');}
  const gm=MT&&(pP!=null||pK!=null)?(()=>{const v=(P&&P.m?P.v:0)+(K&&K.m?K.v:0),m=(P&&P.m?P.m:0)+(K&&K.m?K.m:0);return m?v/m:null;})():null;
  const tone=gm!=null?(gm>=R.umbral.verde?'alto':gm>=R.umbral.ambar?'medio':'bajo'):at?(at.pct>=.97?'alto':at.pct>=.93?'medio':'bajo'):'medio';
  const TN={alto:['¡Gran cierre de semana! Los resultados reflejan el compromiso del equipo.','Semana destacada: el equipo mostró disciplina y orden en cada turno.','Excelente desempeño colectivo; ¡a mantener el ritmo!'],medio:['Semana sólida, con avances claros y espacios concretos para seguir creciendo.','Buen ritmo de trabajo: con pequeños ajustes llevaremos los resultados al siguiente nivel.','Resultados estables, con oportunidades puntuales que atenderemos de inmediato.'],bajo:['Semana con retos importantes; ya tenemos claros los frentes donde enfocaremos el apoyo.','Reconocemos el esfuerzo del equipo y trabajaremos de inmediato en las oportunidades de mejora.','Los resultados nos dan un norte claro: priorizaremos las acciones correctivas desde el inicio de la próxima semana.']};
@@ -8454,6 +8463,7 @@ function xl(M){
   M.evo.forEach(e=>{const w=utc(e.t);A.push(['PENDIENTE INICIO DE DIA '+dlab(DN[new Date(w).getUTCDay()])+' '+dnum(w)].concat(CL.map(k=>e.cat[k]||0),[e.tot]));});
   return A;
 }
+if(typeof window!=='undefined')window.__rpCore={calc,catP,CATS};
 if(typeof document==='undefined'||!$('view-reppend')){ if(typeof module!=='undefined')module.exports={calc,html,xl,prodDay,curWeek,monOfWeek,isoWeek};return;}
 // ---- UI ----
 let M=null,busy=false;
@@ -8565,6 +8575,49 @@ $('rpPdf').addEventListener('click',async()=>{if(!M||M.err){alert('No hay report
 document.querySelector('.viewtab[data-view="reppend"]').addEventListener('click',()=>setTimeout(render,60));
 })();
 
+</script>
+<style>.sa-sel{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}.sa-g{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sa-l{border:2px solid #111;padding:6px 14px;font-weight:700;background:#fff}.sa-g button{border:1px solid #c9ced6;background:#fff;padding:7px 14px;border-radius:8px;font-weight:700;cursor:pointer;margin-right:4px}.sa-g button.on{background:#2d3139;color:#fff;border-color:#2d3139}
+.sa-t{border-collapse:collapse;font-size:20px;min-width:640px;max-width:900px;width:100%}.sa-t th{background:#000;color:#fff;padding:8px 12px;text-align:center}.sa-t th:first-child,.sa-t td:first-child{text-align:left}.sa-t td{padding:7px 12px;text-align:center}.sa-t tr.pa td{background:#ffff00;font-weight:800}.sa-t tr.tt td{border-top:2px solid #111;font-weight:800}.sa-t td.pr{color:#1f6fbf}.sa-t td.g{background:#33ff33}.sa-t td.a{background:#ffd54a}.sa-t td.r{background:#ff7a7a}</style>
+<script>
+(function(){
+const $=id=>document.getElementById(id);if(!$('view-segatn'))return;
+const CATS=[['TODAS','TODAS'],['CALZADO','CALZADO'],['ACCESORIO','ACCESORIOS'],['INSUMO','INSUMOS']],TIPOS=['TOTAL','SOLI','PRE PACK'];
+const st={cat:'TODAS',tipo:'TOTAL'};let busy=false;
+const f0=n=>Math.round(Number(n)||0).toLocaleString('es-PE'),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DN=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'],DAY=864e5,iso=ms=>new Date(ms).toISOString().slice(0,10);
+const lab=d=>DN[new Date(d+'T00:00:00Z').getUTCDay()]+' '+d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(2,4);
+const hoy=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+function btns(){$('saCat').innerHTML=CATS.map(c=>'<button type="button" data-c="'+c[0]+'" class="'+(st.cat===c[0]?'on':'')+'">'+c[1]+'</button>').join('');$('saTipo').innerHTML=TIPOS.map(t=>'<button type="button" data-t="'+t+'" class="'+(st.tipo===t?'on':'')+'">'+t+'</button>').join('');}
+function prod(rows,day){let t=0;rows.forEach(r=>{if(r.d!==day||(r.op||'PICKING')!=='PICKING')return;const c=window.__rpCore.catP(r.k);if(!c)return;if(st.cat==='TODAS'?c==='INSUMO':c!==st.cat)return;const pp=r.c==='PP';if(st.tipo==='PRE PACK'&&!pp)return;if(st.tipo==='SOLI'&&pp)return;t+=Number(r.n)||0;});return t;}
+// proyección = total de picking (USUARIOS), sin INSUMOS; no se divide por categoría. SOLI = categorías de picking menos PRE PACK; PRE PACK = categoría PRE PACK
+function proj(day){if(st.cat==='INSUMO'||!window.__projDia)return null;const o=window.__projDia(day);return Object.keys(o).reduce((q,c)=>{const pp=c==='PRE PACK';if(st.tipo==='PRE PACK'&&!pp)return q;if(st.tipo==='SOLI'&&pp)return q;return q+o[c];},0);}
+const catSum=(o)=>st.cat==='TODAS'?['CALZADO','ACCESORIO','INSUMO'].reduce((q,k)=>q+(o[k]||0),0):(o[st.cat]||0);
+async function render(){
+  if(busy)return;busy=true;const box=$('saBody'),sel=$('saFecha'),dates=(window.__pendDates?window.__pendDates():[]);btns();
+  try{
+    if(!window.__rpCore||!dates.length){sel.innerHTML='';box.innerHTML='<div class="mod-note">Aún no hay Corridas de Olas cargadas. Sube el PEND-STOCK-RUTA en CORRIDA DE OLAS para generar el reporte.</div>';return;}
+    const prev=sel.value;sel.innerHTML=dates.slice().reverse().map(d=>'<option value="'+d+'">'+d.split('-').reverse().join('/')+'</option>').join('');sel.value=dates.indexOf(prev)>=0?prev:dates[dates.length-1];
+    box.innerHTML='<div class="mod-note">Armando reporte…</div>';
+    const rows=(typeof DATA!=='undefined'&&Array.isArray(DATA))?DATA:[],M=await window.__rpCore.calc(sel.value,dates,k=>window.__pendSnap(k),rows,window.PRESC||[]);
+    if(M.err){box.innerHTML='<div class="mod-note" style="color:#d62839">'+esc(M.err)+'</div>';return;}
+    const monI=iso(M.mon),sunI=iso(M.mon+6*DAY),td=hoy(),pres={};M.presc.forEach(p=>{pres[p.snap]=catSum(p.cat);});
+    const days=new Set(Object.keys(pres));for(let i=0;i<7;i++){const d=iso(M.mon+i*DAY);if(d<=td&&d<=sunI)days.add(d);}
+    rows.forEach(r=>{if(r.d>=monI&&r.d<=sunI&&(r.op||'PICKING')==='PICKING'&&prod(rows,r.d)>0)days.add(r.d);});
+    const list=[...days].sort(),pend=catSum(M.base);let tp=pend,ty=0,tq=0;
+    let h='<table class="sa-t"><tr><th>DIA</th><th>Prescrito</th><th>Proyeccion</th><th>Produccion</th><th>CUMPLIMIENTO</th></tr><tr class="pa"><td>PENDIENTE ANT</td><td>'+f0(pend)+'</td><td>-</td><td>-</td><td>-</td></tr>';
+    list.forEach(d=>{const pr=pres[d]||0,early=d<monI,py=early?null:proj(d),pq=early?null:prod(rows,d);tp+=pr;if(py)ty+=py;if(pq)tq+=pq;
+      const cu=(py>0&&pq!=null)?Math.round(pq/py*100):null,cl=cu==null?'':cu>=100?'g':cu>=80?'a':'r';
+      h+='<tr><td>'+lab(d)+'</td><td>'+(pr?f0(pr):'-')+'</td><td>'+(py==null?'-':f0(py))+'</td><td class="pr">'+(pq==null?'-':(pq===0&&d>=td?'':f0(pq)))+'</td><td class="'+cl+'">'+(cu==null?'-':cu+'%')+'</td></tr>';});
+    const ct=ty>0?Math.round(tq/ty*100):null;
+    h+='<tr class="tt"><td>TOTAL</td><td>'+f0(tp)+'</td><td>'+f0(ty)+'</td><td>'+f0(tq)+'</td><td>'+(ct==null?'-':ct+'%')+'</td></tr></table>';
+    if(st.cat==='INSUMO')h+='<div class="mod-note" style="margin-top:8px">La proyección no incluye insumos, por eso aquí no aplica.</div>';
+    box.innerHTML=h;
+  }catch(e){box.innerHTML='<div class="mod-note" style="color:#d62839">'+esc(e.message)+'</div>';}finally{busy=false;}
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#saCat button,#saTipo button');if(!b)return;if(b.dataset.c)st.cat=b.dataset.c;if(b.dataset.t)st.tipo=b.dataset.t;render();});
+$('saFecha').addEventListener('change',render);$('saRefresh').addEventListener('click',render);
+document.querySelector('.viewtab[data-view="segatn"]').addEventListener('click',()=>setTimeout(render,60));
+})();
 </script>
 </body>
 </html>
