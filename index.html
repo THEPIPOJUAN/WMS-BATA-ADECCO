@@ -1474,6 +1474,7 @@ body.v38-tv{--ui:1.25}
 @media screen and (min-width:2200px){:root{--ui:1.3}}
 @media screen and (max-width:900px){:root{--ui:1}.wrap{padding-right:14px}body.v38-side .wrap{padding-left:14px}}
 </style>
+<style>#mtTable tr.mt-orph td{background:#ffd3d6!important;color:#8a0f19}#mtTable tr.mt-orph td b{color:#8a0f19}</style>
 </head>
 <body>
 <div class="wrap">
@@ -2043,19 +2044,19 @@ body.v38-tv{--ui:1.25}
       </section>
     </div>
     <div id="view-usuarios" class="viewsection">
-      <section class="opsum"><div class="h">Usuarios</div>
-        <div class="mod-note">Carga el Excel o el PDF de asistencia semanal (nombre, estados por día, observaciones) o un Excel de personal (NOMBRE, USUARIO, DNI, ÁREA). Antes de guardar verás una vista previa donde puedes corregir o cancelar. También puedes agregar, editar y borrar a mano. Esta lista se usa para la asistencia.</div>
-        <div class="mod-actions"><label class="btn">📂 Cargar Excel o PDF<input id="usrInput" type="file" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden></label><button class="btn" id="usrAddBtn" type="button">➕ Agregar usuario</button><button class="btn" id="metaBtn" type="button">🎯 META</button><button class="btn" id="usrMassBtn" type="button">☑ Selección masiva</button><button class="btn" id="usrDownBtn" type="button">⬇ Descargar Excel</button><button class="btn" id="usrPdfBtn" type="button">📄 Descargar PDF</button></div>
-        <div id="usrPrev" class="opsum" style="display:none;margin:10px 0"></div>
-        <div class="h" style="font-size:15px;margin-top:10px">Resumen ejecutivo</div>
+      <section class="opsum">        <div class="h" style="font-size:15px;margin-top:10px">Resumen ejecutivo</div>
         <div class="mod-actions" id="usrAreas"></div>
         <div id="usrKpis" style="display:flex;flex-wrap:wrap;gap:10px;margin:8px 0"></div>
         <div id="usrCats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:8px 0"></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px"><div class="pchart"><b style="font-size:14px">Personal por área</b> <small style="color:#5b6b7c">(toca una barra para filtrar)</small><div id="usrC1"></div></div><div class="pchart"><b style="font-size:14px">% de asistencia por día · última semana registrada</b><div id="usrC2"></div></div></div>
+                <div class="h">Usuarios</div>
+        <div class="mod-note">Carga el Excel o el PDF de asistencia semanal (nombre, estados por día, observaciones) o un Excel de personal (NOMBRE, USUARIO, DNI, ÁREA). Antes de guardar verás una vista previa donde puedes corregir o cancelar. También puedes agregar, editar y borrar a mano. Esta lista se usa para la asistencia.</div>
+        <div class="mod-actions"><label class="btn">📂 Cargar Excel o PDF<input id="usrInput" type="file" accept=".xlsx,.xls,.csv,.txt,.pdf" hidden></label><button class="btn" id="usrAddBtn" type="button">➕ Agregar usuario</button><button class="btn" id="metaBtn" type="button">🎯 META</button><button class="btn" id="usrMassBtn" type="button">☑ Selección masiva</button><button class="btn" id="usrDownBtn" type="button">⬇ Descargar Excel</button><button class="btn" id="usrPdfBtn" type="button">📄 Descargar PDF</button></div>
+        <div id="usrPrev" class="opsum" style="display:none;margin:10px 0"></div>
         <div class="rform" id="usrForm" style="display:none;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto"><input id="uNom" placeholder="Nombre completo"><input id="uUsr" placeholder="Usuario WMS"><input id="uDni" placeholder="DNI"><input id="uArea" list="dlArea" placeholder="Área (elige o escribe)" autocomplete="off"><input id="uGrp" list="dlGrupo" placeholder="Grupo (elige o escribe)" autocomplete="off"><span style="display:flex;gap:6px"><button class="btn" id="usrSaveBtn" type="button">Guardar</button><button class="btn" id="usrCancelBtn" type="button">Cancelar</button></span></div>
         <div class="mod-actions" style="margin-top:10px"><input id="usrSearch" class="pdetsel" placeholder="Buscar usuario, DNI, nombre o área…" style="min-width:260px"></div>
         <div class="mod-status" id="usrStatus">Sin usuarios cargados.</div>
-        <div class="mod-actions" style="margin-top:12px;align-items:center"><b style="font-size:15px">Asistencia semanal</b><button class="btn" id="asisPrev" type="button">◀</button><label style="display:flex;gap:6px;align-items:center">Año <input id="asisYear" type="number" class="pdetsel" style="width:90px"></label><label style="display:flex;gap:6px;align-items:center">Semana <input id="asisWeek" type="number" min="1" max="53" class="pdetsel" style="width:80px"></label><button class="btn" id="asisNext" type="button">▶</button><button class="btn" id="asisNow" type="button">Semana actual</button><span id="asisTag" style="font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:#eef0f2"></span><span id="asisRange" style="font-size:13px;color:#5b6b7c"></span></div>
+        <div class="mod-actions" style="margin-top:12px;align-items:center"><b style="font-size:15px">Asistencia</b><button class="btn" id="asisModeDay" type="button">DIA</button><button class="btn" id="asisModeWeek" type="button">SEMANA</button><button class="btn" id="asisModeCal" type="button">📅 CALENDARIO</button><button class="btn" id="asisPrev" type="button">◀</button><label style="display:flex;gap:6px;align-items:center">Año <input id="asisYear" type="number" class="pdetsel" style="width:90px"></label><label style="display:flex;gap:6px;align-items:center">Semana <input id="asisWeek" type="number" min="1" max="53" class="pdetsel" style="width:80px"></label><button class="btn" id="asisNext" type="button">▶</button><button class="btn" id="asisNow" type="button">Semana actual</button><span id="asisTag" style="font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;background:#eef0f2"></span><span id="asisRange" style="font-size:13px;color:#5b6b7c"></span></div>
         <div class="mod-actions"><button class="btn" id="asisAllA" type="button">Marcar todos «A»</button><button class="btn" id="asisDom" type="button">☐ ACTIVAR DOMINGO</button><button class="btn" id="asisUnlock" type="button" style="display:none">✏️ Habilitar edición</button><button class="btn" id="asisSave" type="button">💾 Guardar asistencia</button><button class="btn" id="asisXls" type="button">⬇ Excel</button><button class="btn" id="asisPdf" type="button">⬇ PDF</button><button class="btn" id="asisJpg" type="button">⬇ JPG</button><span id="asisSum" style="font-size:13px;color:#41536a"></span></div>
         <div class="mod-actions" id="selBar" style="display:none;background:#fbe9c3;border-radius:12px;padding:8px 10px;align-items:center"><b id="selCount">0 seleccionados</b><button class="btn" id="selAllBtn" type="button">Seleccionar todo</button><button class="btn" id="selNoneBtn" type="button">Quitar selección</button><button class="btn" id="selDelBtn" type="button" style="color:#b3141e">🗑 Borrar seleccionados</button><button class="btn" id="selExitBtn" type="button">Salir de selección masiva</button></div>
         <div class="mod-note">A = Asistió · T = Tarde · F = Faltó · DM = Descanso médico · AM = Atención médica · P = Permiso. Elige de la lista. El sábado es medio día.</div>
@@ -6902,10 +6903,13 @@ $$('usrSaveBtn').onclick=async()=>{const o={usuario:$$('uUsr').value.trim(),dni:
  if(i>=0){const old=window.USUARIOS[i];if(nk(old)!==nameKey(o.nombre)){const ak=nk(old);Object.keys(window.ASISTENCIA).forEach(w=>{const r=window.ASISTENCIA[w];if(r&&r[ak]&&o.nombre){r[nameKey(o.nombre)]=r[ak];delete r[ak];}});}window.USUARIOS[i]=Object.assign({},old,o);}else{const ex=findUser(o);if(ex)Object.assign(ex,o);else window.USUARIOS.push(o);}
  form.style.display='none';editKey=null;await persist();};
 function borrarUsuarios(keys){const set=new Set(keys),gone=window.USUARIOS.filter(x=>set.has(kid(x))),nks=new Set(gone.map(nk));
+ // la persona borrada también sale de META (por usuario, DNI o nombre exacto)
+ const mDe=g=>window.METAS.filter(m=>(g.usuario&&m.usuario&&ukey(m.usuario)===ukey(g.usuario))||(g.dni&&m.dni&&ukey(m.dni)===ukey(g.dni))||(nm(g)&&m.nombre&&compact(m.nombre)===compact(nm(g))));
+ const mGone=new Set();gone.forEach(g=>mDe(g).forEach(m=>mGone.add(m)));window.METAS=window.METAS.filter(m=>!mGone.has(m));
  window.USUARIOS=window.USUARIOS.filter(x=>!set.has(kid(x)));Object.keys(window.ASISTENCIA).forEach(w=>{const rec=window.ASISTENCIA[w];if(rec)nks.forEach(k=>{delete rec[k];});});return gone.length;}
 $$('usrTable').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.e){const r=window.USUARIOS.find(x=>kid(x)===b.dataset.e);if(!r)return;editKey=kid(r);$$('uNom').value=nm(r);$$('uUsr').value=r.usuario||'';$$('uDni').value=r.dni||'';$$('uArea').value=r.area||'';$$('uGrp').value=r.grupo||'';form.style.display='grid';form.scrollIntoView({behavior:'smooth',block:'center'});}
- if(b.dataset.d){if(!confirm('¿Borrar a esta persona?')||!window.requestUploadAccess())return;borrarUsuarios([b.dataset.d]);SEL.delete(b.dataset.d);await persist();}});
+ if(b.dataset.d){if(!confirm('¿Borrar a esta persona? También se borra de META y de su asistencia.')||!window.requestUploadAccess())return;borrarUsuarios([b.dataset.d]);SEL.delete(b.dataset.d);await persist();}});
 // ---- Descargas del resumen: Excel (dashboard + listas + asistencia + META) y PDF ----
 function usrExpData(){const P=personasU(),L=P.filter(x=>!US.area||x.area===US.area),D=diaSel();
  const mh=c=>{const k=Object.keys(window.METACAT||{}).find(z=>catN(z)===c);return k==null?0:Number(window.METACAT[k])||0;};
@@ -7051,11 +7055,12 @@ function renderMetas(){
  $$('mtRange').textContent='del '+fd(mo)+' al '+fd(new Date(mo.getTime()+5*864e5));
  const all=window.METAS,L=metasFiltradas(),avg=all.filter(m=>Number(m.meta)>0).length?all.reduce((s,m)=>s+(Number(m.meta)||0),0)/all.filter(m=>Number(m.meta)>0).length:0,cats=Object.keys(window.METACAT);
  $$('mtStatus').textContent=all.length?'Personas con meta: '+fmn(all.length)+(L.length!==all.length?' · mostrando '+fmn(L.length):'')+' · promedio actual '+fmn(avg)+' und/h · Packing: estándar de '+fmn(window.__metaPackStd?window.__metaPackStd():500)+' und/h.':'Sin metas cargadas.';
+ {const nOr=all.filter(m=>!findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre})).length;if(nOr)$$('mtStatus').textContent+=' · '+nOr+' en META que no están en USUARIOS (en rojo).';}
  $$('mtSelBar').style.display=metaMass?'flex':'none';$$('mtSelCount').textContent=MSEL.size+' seleccionado'+(MSEL.size===1?'':'s');$$('mtSelEditBtn').disabled=!MSEL.size;$$('mtSelDelBtn').disabled=!MSEL.size;
  const opt=c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>';
  buildMF(days,L,all);
  $$('mtTable').innerHTML='<tr>'+(metaMass?'<th><input type="checkbox" id="mtSelAll" title="Seleccionar todo"'+(L.length&&L.every(m=>MSEL.has(mk(m)))?' checked':'')+'></th>':'')+'<th class="name">USUARIO</th><th class="name">NOMBRE</th><th>ÁREA</th><th>GRUPO</th>'+days.map((d,i)=>{const n=metaFilt.col[d]?metaFilt.col[d].size:0;return '<th'+(n?' style="background:#ffe1a8"':(d===todayISO()?' style="background:#d7f0df"':''))+'>'+DN[i]+'<br>'+d.slice(8,10)+'/'+d.slice(5,7)+(d===todayISO()?'<br><b style="font-size:10px;color:#1e8a3c">● HOY</b>':'')+'<br><button type="button" class="mf-hb'+(n?' on':'')+'" data-mfc="'+d+'">'+(n?'Categorías ('+n+')':'Categorías ▾')+'</button></th>';}).join('')+'<th></th></tr>'
-  +L.map(m=>'<tr>'+(metaMass?'<td><input type="checkbox" class="mt-ck" data-k="'+esc(mk(m))+'"'+(MSEL.has(mk(m))?' checked':'')+'></td>':'')+(metaEditCols?['usuario','nombre','area','grupo'].map(f=>'<td'+(f==='usuario'||f==='nombre'?' class="name"':'')+'><input class="mt-tx" data-k="'+esc(mk(m))+'" data-f="'+f+'"'+(f==='area'?' list="dlArea"':f==='grupo'?' list="dlGrupo"':'')+' value="'+esc(m[f]||'')+'"></td>').join(''):'<td class="name"><b>'+esc(m.usuario||'')+'</b></td><td class="name">'+esc(m.nombre||'')+'</td><td>'+esc(m.area||'')+'</td><td>'+esc(m.grupo||'')+'</td>')
+  +L.map(m=>'<tr'+(findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre})?'':' class="mt-orph" title="Está en META pero no en la lista de USUARIOS"')+'>'+(metaMass?'<td><input type="checkbox" class="mt-ck" data-k="'+esc(mk(m))+'"'+(MSEL.has(mk(m))?' checked':'')+'></td>':'')+(metaEditCols?['usuario','nombre','area','grupo'].map(f=>'<td'+(f==='usuario'||f==='nombre'?' class="name"':'')+'><input class="mt-tx" data-k="'+esc(mk(m))+'" data-f="'+f+'"'+(f==='area'?' list="dlArea"':f==='grupo'?' list="dlGrupo"':'')+' value="'+esc(m[f]||'')+'"></td>').join(''):'<td class="name"><b>'+esc(m.usuario||'')+'</b></td><td class="name">'+esc(m.nombre||'')+'</td><td>'+esc(m.area||'')+'</td><td>'+esc(m.grupo||'')+'</td>')
    +days.map(d=>{const v=metaAt(m,d),c=catAt(m,d),chg=histOf(m).some(e=>e.d===d&&e.d!==FOREVER),st=chg?' style="background:#fbe9c3"':(d===todayISO()?' style="background:#eaf7ee"':'');
      return '<td'+st+'><select class="mt-cat" data-k="'+esc(mk(m))+'" data-d="'+d+'"><option value=""></option>'+cats.map(opt).join('')+(c&&cats.indexOf(c)<0?'<option value="'+esc(c)+'">'+esc(c)+'</option>':'')+'</select></td>';}).join('')
    +'<td style="white-space:nowrap"><button class="btn pw-btn" data-me="'+esc(mk(m))+'" type="button">Editar</button> <button class="btn pw-btn" data-md="'+esc(mk(m))+'" type="button">Eliminar</button></td></tr>').join('');
@@ -7182,31 +7187,45 @@ const DN=['Lun','Mar','Mié','Jue','Vie','Sáb'],fd=d=>String(d.getUTCDate()).pa
 function isoNow(){const d=new Date(),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=t.getUTCFullYear();return {y,w:Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)};}
 function monday(y,w){const j=new Date(Date.UTC(y,0,4)),d=j.getUTCDay()||7;return new Date(j.getTime()+((w-1)*7-(d-1))*864e5);}
 function isoWeeks(y){const d=new Date(Date.UTC(y,11,28)),t=new Date(d);t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));return Math.ceil(((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5+1)/7);}
-let unlocked=false;const draft={};let massMode=false;const SEL=new Set();
+let unlocked=false;const draft={};let massMode=false;const SEL=new Set();let asMode='week',asDay=null;
 const wkey=()=>$$('asisYear').value+'-W'+String($$('asisWeek').value).padStart(2,'0');
 function estado(){const n=isoNow(),a=(+$$('asisYear').value)*100+(+$$('asisWeek').value),b=n.y*100+n.w;return a<b?'past':a>b?'future':'now';}
 function filtrar(){const q=nrm($$('usrSearch').value);return window.USUARIOS.slice().sort((a,b)=>nm(a).localeCompare(nm(b))).filter(r=>(!US.area||areaDe(r)===US.area)&&(!q||nrm([r.usuario,r.dni,nm(r),areaDe(r),r.grupo,(metaDe(r)||{}).grupo].join(' ')).includes(q)));}
 const AS_OPTS=['A','T','F','DM','AM','P'];   // solo estos códigos se ofrecen; si una casilla antigua trae D, AT, V, L o TD, se conserva
 const asSel=(key,i,v)=>'<select class="asis-in" data-u="'+esc(key)+'" data-k="'+i+'"><option value="">—</option>'+AS_OPTS.concat(v&&AS_OPTS.indexOf(v)<0?[v]:[]).map(o=>'<option value="'+esc(o)+'"'+(o===v?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>';
+function adi(){const k=wkey(),nd=ndays(k);let v=asDay;if(v==null){const n=isoNow();v=(k===n.y+'-W'+String(n.w).padStart(2,'0'))?(new Date().getDay()+6)%7:0;}return Math.max(0,Math.min(v,nd-1));}
 function pintar(){
  const t=$$('usrTable');if(!t)return;if(!$$('asisYear').value){const n=isoNow();$$('asisYear').value=n.y;$$('asisWeek').value=n.w;}
  const y=+$$('asisYear').value,w=+$$('asisWeek').value,mo=monday(y,w),st=estado(),ro=st==='past'&&!unlocked,k=wkey(),rec=window.ASISTENCIA[k]||{},dr=draft[k]||{},L=filtrar();
- $$('asisRange').textContent='del '+fd(mo)+' al '+fd(new Date(mo.getTime()+(ndays(k)-1)*864e5));$$('asisDom').textContent=domOn(k)?'☑ Domingo activado':'☐ ACTIVAR DOMINGO';
- $$('asisTag').textContent=st==='now'?'Semana actual':st==='future'?'Semana futura':(ro?'Semana anterior · solo lectura (pulsa ✏️ Habilitar edición o haz doble clic en una celda)':'Semana anterior · edición habilitada');
+ const day=asMode==='day',di=adi(),IDX=day?[di]:dn(k).map((d,i)=>i),dtI=i=>new Date(mo.getTime()+i*864e5),x0=new Date(),tdU=Date.UTC(x0.getFullYear(),x0.getMonth(),x0.getDate()),DF=['LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO','DOMINGO'];
+ $$('asisRange').textContent=day?DF[di]+' '+fd(dtI(di))+' · semana '+w:'del '+fd(mo)+' al '+fd(new Date(mo.getTime()+(ndays(k)-1)*864e5));$$('asisDom').textContent=domOn(k)?'☑ Domingo activado':'☐ ACTIVAR DOMINGO';
+ const semTxt=st==='now'?'Semana actual':st==='future'?'Semana futura':(ro?'Semana anterior · solo lectura (pulsa ✏️ Habilitar edición o haz doble clic en una celda)':'Semana anterior · edición habilitada');
+ $$('asisTag').textContent=day?((dtI(di).getTime()===tdU?'Día actual':dtI(di).getTime()<tdU?'Día anterior':'Día futuro')+(ro?' · solo lectura (pulsa ✏️ Habilitar edición o haz doble clic en una celda)':'')):semTxt;
+ $$('asisNow').textContent=day?'Día actual':'Semana actual';
+ [['asisModeDay',day],['asisModeWeek',!day]].forEach(z=>{const b=$$(z[0]);b.style.background=z[1]?'#2d3139':'';b.style.color=z[1]?'#fff':'';});
  $$('asisUnlock').style.display=st==='past'&&ro?'':'none';$$('asisSave').style.display=ro?'none':'';$$('asisAllA').style.display=ro?'none':'';
  $$('usrStatus').textContent=window.USUARIOS.length?'Personas: '+fmn(window.USUARIOS.length)+(L.length!==window.USUARIOS.length?' · mostrando '+fmn(L.length):''):'Sin usuarios cargados.';
  if(!window.USUARIOS.length){t.innerHTML='<tr><td>Carga el Excel o el PDF de asistencia, o agrega usuarios.</td></tr>';$$('asisSum').textContent='';return;}
  const val=(key,i)=>{const d=dr[key];return d&&d['d'+i]!==undefined?d['d'+i]:((rec[key]||{})['d'+i]||'');};
- t.innerHTML='<tr>'+(massMode?'<th><input type="checkbox" id="selAll" title="Seleccionar todo"></th>':'')+'<th>N°</th><th class="l">Nombre</th>'+dn(k).map((d,i)=>'<th>'+d+'<br>'+fd(new Date(mo.getTime()+i*864e5))+'</th>').join('')+'<th></th></tr>'
-  +L.map((r,n)=>{const key=nk(r);return '<tr>'+(massMode?'<td><input type="checkbox" class="sel-ck" data-k="'+esc(kid(r))+'"'+(SEL.has(kid(r))?' checked':'')+'></td>':'')+'<td>'+(n+1)+'</td><td class="l"><b>'+esc(nm(r))+'</b></td>'+dn(k).map((d,i)=>{const v=val(key,i);return ro?'<td class="'+(v?'as-'+v:'')+'"><b>'+(v||'—')+'</b></td>':'<td class="'+(v?'as-'+v:'')+'">'+asSel(key,i,v)+'</td>';}).join('')+'<td style="white-space:nowrap"><button class="btn pw-btn" data-e="'+esc(kid(r))+'" type="button">Editar</button> <button class="btn pw-btn" data-d="'+esc(kid(r))+'" type="button">Borrar</button></td></tr>';}).join('')
-  +'<tr class="tot">'+(massMode?'<td></td>':'')+'<td></td><td class="l">% asistencia del día</td>'+dn(k).map((d,i)=>'<td data-pc="'+i+'"></td>').join('')+'<td></td></tr>';
+ const ob=(key,i)=>{const d=dr[key];return d&&d['o'+i]!==undefined?d['o'+i]:((rec[key]||{})['o'+i]||'');};
+ // semana: observación general (si la hay) + fecha y observación de cada día, separadas por coma
+ const obW=key=>{const p=[],lg=(rec[key]||{}).obs;if(lg)p.push(String(lg));for(let i=0;i<ndays(k);i++){const o=ob(key,i);if(o)p.push(fd(dtI(i))+' '+o);}return p.join(', ');};
+ const hd=i=>{const isT=dtI(i).getTime()===tdU;return '<th'+(isT?' style="background:#d7f0df;color:#1f2a37"':'')+'>'+DN7[i]+'<br>'+fd(dtI(i))+(isT?'<br><b style="font-size:10px;color:#1e8a3c">● HOY</b>':'')+'</th>';};
+ const oc=key=>day?(ro?'<td class="l">'+esc(ob(key,di))+'</td>':'<td class="l"><input class="asis-ob" data-u="'+esc(key)+'" data-k="'+di+'" placeholder="Observación del día" value="'+esc(ob(key,di))+'" style="width:100%;min-width:220px;border:1px solid #d9e2e8;border-radius:8px;padding:5px"></td>'):'<td class="l" style="font-size:12px;white-space:normal;min-width:200px;max-width:420px">'+esc(obW(key))+'</td>';
+ t.innerHTML='<tr>'+(massMode?'<th><input type="checkbox" id="selAll" title="Seleccionar todo"></th>':'')+'<th>N°</th><th class="l">Nombre</th>'+IDX.map(hd).join('')+'<th class="l">OBSERVACION</th><th></th></tr>'
+  +L.map((r,n)=>{const key=nk(r);return '<tr>'+(massMode?'<td><input type="checkbox" class="sel-ck" data-k="'+esc(kid(r))+'"'+(SEL.has(kid(r))?' checked':'')+'></td>':'')+'<td>'+(n+1)+'</td><td class="l"><b>'+esc(nm(r))+'</b></td>'+IDX.map(i=>{const v=val(key,i);return ro?'<td class="'+(v?'as-'+v:'')+'"><b>'+(v||'—')+'</b></td>':'<td class="'+(v?'as-'+v:'')+'">'+asSel(key,i,v)+'</td>';}).join('')+oc(key)+'<td style="white-space:nowrap"><button class="btn pw-btn" data-e="'+esc(kid(r))+'" type="button">Editar</button> <button class="btn pw-btn" data-d="'+esc(kid(r))+'" type="button">Borrar</button></td></tr>';}).join('')
+  +'<tr class="tot">'+(massMode?'<td></td>':'')+'<td></td><td class="l">% asistencia del día</td>'+IDX.map(i=>'<td data-pc="'+i+'"></td>').join('')+'<td></td><td></td></tr>';
  calc();}
 function calc(){const t=$$('usrTable');if(!t)return;const y=+$$('asisYear').value,w=+$$('asisWeek').value,k=wkey(),rec=window.ASISTENCIA[k]||{},dr=draft[k]||{},L=filtrar();let A=0,F=0,tot=Array.from({length:ndays(k)},()=>({a:0,f:0}));
  L.forEach(r=>{const key=nk(r);for(let i=0;i<tot.length;i++){const d=dr[key],v=d&&d['d'+i]!==undefined?d['d'+i]:((rec[key]||{})['d'+i]||'');if(v==='A'||v==='T'||v==='TD'){tot[i].a++;A++;}if(v==='F'){tot[i].f++;F++;}}});
  t.querySelectorAll('[data-pc]').forEach(td=>{const x=tot[+td.dataset.pc];td.textContent=x.a+x.f?Math.round(x.a/(x.a+x.f)*100)+'%':'';});
  $$('asisSum').textContent=A+F?'Asistió '+A+' · Faltó '+F+' · '+Math.round(A/(A+F)*100)+'% de asistencia':'Aún sin registrar.';}
-function mover(dk){let y=+$$('asisYear').value,w=+$$('asisWeek').value+dk;if(w<1){y--;w=isoWeeks(y);}else if(w>isoWeeks(y)){w=1;y++;}$$('asisYear').value=y;$$('asisWeek').value=w;unlocked=false;pintar();}
-function hoy(){const n=isoNow();$$('asisYear').value=n.y;$$('asisWeek').value=n.w;unlocked=false;pintar();}
+function moverDia(dk){let y=+$$('asisYear').value,w=+$$('asisWeek').value,i=adi()+dk;
+ if(i<0){w--;if(w<1){y--;w=isoWeeks(y);}$$('asisYear').value=y;$$('asisWeek').value=w;i=ndays(wkey())-1;}
+ else if(i>=ndays(wkey())){w++;if(w>isoWeeks(y)){w=1;y++;}$$('asisYear').value=y;$$('asisWeek').value=w;i=0;}
+ asDay=i;unlocked=false;pintar();}
+function mover(dk){if(asMode==='day')return moverDia(dk);let y=+$$('asisYear').value,w=+$$('asisWeek').value+dk;if(w<1){y--;w=isoWeeks(y);}else if(w>isoWeeks(y)){w=1;y++;}$$('asisYear').value=y;$$('asisWeek').value=w;unlocked=false;pintar();}
+function hoy(){const n=isoNow();$$('asisYear').value=n.y;$$('asisWeek').value=n.w;asDay=null;unlocked=false;pintar();}
 window.__pintarAsis=function(){pintar();if(typeof selBar==='function')selBar();};
 function selBar(){const n=SEL.size;$$('selBar').style.display=massMode?'flex':'none';$$('selCount').textContent=n+' seleccionado'+(n===1?'':'s');$$('selDelBtn').disabled=!n;
  const all=$$('selAll');if(all){const vis=[...$$('usrTable').querySelectorAll('.sel-ck')];all.checked=vis.length>0&&vis.every(c=>c.checked);}}
@@ -7216,10 +7235,30 @@ $$('selAllBtn').onclick=()=>{filtrar().forEach(r=>SEL.add(kid(r)));pintar();selB
 $$('selNoneBtn').onclick=()=>{SEL.clear();pintar();selBar();};
 $$('usrTable').addEventListener('change',e=>{const c=e.target;if(c.id==='selAll'){filtrar().forEach(r=>{if(c.checked)SEL.add(kid(r));else SEL.delete(kid(r));});pintar();selBar();return;}
  if(c.classList&&c.classList.contains('sel-ck')){if(c.checked)SEL.add(c.dataset.k);else SEL.delete(c.dataset.k);selBar();}});
-$$('selDelBtn').onclick=async()=>{const n=SEL.size;if(!n)return;if(!confirm('¿Borrar '+n+' persona'+(n===1?'':'s')+' y su asistencia? Esta acción no se puede deshacer.'))return;if(!window.requestUploadAccess())return;
+$$('selDelBtn').onclick=async()=>{const n=SEL.size;if(!n)return;if(!confirm('¿Borrar '+n+' persona'+(n===1?'':'s')+', su asistencia y su META? Esta acción no se puede deshacer.'))return;if(!window.requestUploadAccess())return;
  const k=[...SEL];SEL.clear();const g=borrarUsuarios(k);window.__toast&&window.__toast(g+' persona'+(g===1?'':'s')+' borrada'+(g===1?'':'s')+'.');await persist();selBar();};
 ['asisYear','asisWeek'].forEach(i=>$$(i).addEventListener('change',()=>{unlocked=false;pintar();US.catDia='';resumen();}));
 ['asisPrev','asisNext','asisNow'].forEach(i=>$$(i).addEventListener('click',()=>setTimeout(()=>{US.catDia='';resumen();},0)));
+$$('usrTable').addEventListener('input',e=>{const inp=e.target.closest&&e.target.closest('.asis-ob');if(!inp)return;const k=wkey();((draft[k]=draft[k]||{})[inp.dataset.u]=draft[k][inp.dataset.u]||{})['o'+inp.dataset.k]=inp.value;});
+$$('asisModeDay').onclick=()=>{asMode='day';pintar();US.catDia='';resumen();};
+$$('asisModeWeek').onclick=()=>{asMode='week';pintar();US.catDia='';resumen();};
+$$('asisModeCal').onclick=()=>asCal();
+function asCal(){const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'],H=['Sem','L','M','M','J','V','S','D'],n0=new Date(),tdU=Date.UTC(n0.getFullYear(),n0.getMonth(),n0.getDate());
+ const selMs=monday(+$$('asisYear').value,+$$('asisWeek').value).getTime()+adi()*864e5,sd=new Date(selMs);let vm={y:sd.getUTCFullYear(),m:sd.getUTCMonth()};
+ const cw=isoD(tdU),ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(20,28,40,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+ const draw=()=>{const m0=Date.UTC(vm.y,vm.m,1),off=(new Date(m0).getUTCDay()+6)%7,dim=new Date(Date.UTC(vm.y,vm.m+1,0)).getUTCDate(),rows=Math.ceil((off+dim)/7),st0=m0-off*864e5;
+  let h='<div style="background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);max-width:96vw"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px"><button type="button" class="btn" data-nav="-1">◀</button><b style="font-size:16px">'+MES[vm.m]+' '+vm.y+'</b><button type="button" class="btn" data-nav="1">▶</button></div><table style="border-collapse:collapse;text-align:center"><tr>'+H.map((x,i)=>'<th style="padding:6px 8px;font-size:12px;background:'+(i===0?'#2d3139;color:#fff':'#eef0f2')+'">'+x+'</th>').join('')+'</tr>';
+  for(let r=0;r<rows;r++){const mon=st0+r*7*864e5,iw=isoD(mon),curW=iw.y===cw.y&&iw.w===cw.w;
+   h+='<tr><td style="padding:6px 8px;font-weight:800;background:'+(curW?'#d7f0df;color:#1e8a3c':'#f4f6f8')+'">'+iw.w+(curW?' ●':'')+'</td>';
+   for(let j=0;j<7;j++){const ms=mon+j*864e5,d=new Date(ms),inM=d.getUTCMonth()===vm.m,isT=ms===tdU,isS=ms===selMs,dis=j===6&&!domOn(asKey(iw.y,iw.w));
+    h+='<td><button type="button" data-ms="'+ms+'"'+(dis?' disabled title="El domingo no está activado en esa semana"':'')+' style="width:38px;height:34px;border-radius:8px;border:2px solid '+(isT?'#1e8a3c':'transparent')+';background:'+(isS?'#e31b2a':'#fff')+';color:'+(isS?'#fff':inM?'#1f2a37':'#b3bcc6')+';font-weight:'+(isT||isS?'800':'600')+';cursor:'+(dis?'not-allowed':'pointer')+';opacity:'+(dis?.4:1)+'">'+d.getUTCDate()+'</button></td>';}
+   h+='</tr>';}
+  h+='</table><div style="display:flex;justify-content:space-between;margin-top:10px"><button type="button" class="btn" data-hoy="1">Hoy</button><button type="button" class="btn" data-x="1">Cancelar</button></div></div>';ov.innerHTML=h;};
+ ov.onclick=e=>{const b=e.target.closest('button');if(!b){if(e.target===ov)ov.remove();return;}
+  if(b.dataset.nav){vm.m+=+b.dataset.nav;if(vm.m<0){vm.m=11;vm.y--;}else if(vm.m>11){vm.m=0;vm.y++;}draw();return;}
+  if(b.dataset.x){ov.remove();return;}
+  const ms=b.dataset.hoy?tdU:+b.dataset.ms;if(!ms||b.disabled)return;const iw=isoD(ms);$$('asisYear').value=iw.y;$$('asisWeek').value=iw.w;asDay=(new Date(ms).getUTCDay()+6)%7;asMode='day';unlocked=false;ov.remove();pintar();US.catDia='';resumen();};
+ draw();document.body.appendChild(ov);}
 $$('asisPrev').onclick=()=>mover(-1);$$('asisNext').onclick=()=>mover(1);$$('asisNow').onclick=hoy;$$('asisUnlock').onclick=()=>{unlocked=true;pintar();};
 $$('asisDom').onclick=()=>{const k=wkey();if(domOn(k)){if(hasSun(k)){alert('El domingo ya tiene asistencia marcada en esta semana. Bórrala para poder desactivarlo.');return;}delete DOMLS[k];}else DOMLS[k]=1;saveDom();pintar();US.catDia='';resumen();};
 $$('usrTable').addEventListener('dblclick',e=>{if(!unlocked&&estado()==='past'&&e.target.closest('td')&&!e.target.closest('button')){unlocked=true;pintar();window.__toast&&window.__toast('Edición habilitada para esta semana. Pulsa Guardar asistencia al terminar.');}});
@@ -7227,7 +7266,8 @@ $$('usrTable').addEventListener('input',e=>{const inp=e.target.closest('.asis-in
  if(v&&OKST.indexOf(v)<0){inp.parentElement.className='';if(v.length>=2){inp.style.borderColor='#d9232d';}else inp.style.borderColor='';return;}
  inp.style.borderColor='';inp.parentElement.className=v?'as-'+v:'';const k=wkey();((draft[k]=draft[k]||{})[inp.dataset.u]=draft[k][inp.dataset.u]||{})['d'+inp.dataset.k]=v;calc();});
 $$('usrTable').addEventListener('change',e=>{const inp=e.target.closest('.asis-in');if(inp&&inp.value&&OKST.indexOf(inp.value)<0){window.__toast&&window.__toast('Usa A, T, F, DM, AM o P.');inp.value='';inp.style.borderColor='';inp.parentElement.className='';const k=wkey();if(draft[k]&&draft[k][inp.dataset.u])draft[k][inp.dataset.u]['d'+inp.dataset.k]='';calc();}});
-$$('asisAllA').onclick=()=>{const wk=wkey(),n=isoNow(),actual=wk===(n.y+'-W'+String(n.w).padStart(2,'0')),names=dn(wk),hoyI=actual?Math.min((new Date().getDay()+6)%7,names.length-1):0;
+$$('asisAllA').onclick=()=>{if(asMode==='day'){const di=adi(),wk=wkey();let c=0;$$('usrTable').querySelectorAll('.asis-in').forEach(s=>{if(s.value)return;s.value='A';s.parentElement.className='as-A';((draft[wk]=draft[wk]||{})[s.dataset.u]=draft[wk][s.dataset.u]||{})['d'+di]='A';c++;});calc();window.__toast&&window.__toast('Se marcó A a '+c+' persona'+(c===1?'':'s')+'. Pulsa Guardar.');return;}
+ const wk=wkey(),n=isoNow(),actual=wk===(n.y+'-W'+String(n.w).padStart(2,'0')),names=dn(wk),hoyI=actual?Math.min((new Date().getDay()+6)%7,names.length-1):0;
  const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;background:rgba(20,28,40,.45);z-index:99999;display:flex;align-items:center;justify-content:center';
  ov.innerHTML='<div style="background:#fff;border-radius:16px;padding:20px 22px;max-width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.3)"><div style="font-size:16px;font-weight:800;margin-bottom:4px">Marcar A a todos</div><div style="font-size:13px;color:#5b6b7c;margin-bottom:12px">¿Para qué día? Solo se llenan las casillas vacías de ese día.</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+names.map((x,i)=>'<button type="button" class="btn" data-aak="'+i+'" style="'+(i===hoyI?'background:#2d3139;color:#fff':'')+'">'+x+(actual&&i===hoyI?' · hoy':'')+'</button>').join('')+'</div><div style="margin-top:14px;text-align:right"><button type="button" class="btn" data-aak="x">Cancelar</button></div></div>';
  document.body.appendChild(ov);
@@ -7236,7 +7276,8 @@ $$('asisAllA').onclick=()=>{const wk=wkey(),n=isoNow(),actual=wk===(n.y+'-W'+Str
   calc();window.__toast&&window.__toast('Se marcó A a '+c+' persona'+(c===1?'':'s')+' el '+names[k]+'. Pulsa Guardar.');};};
 $$('asisSave').onclick=async()=>{if(!window.requestUploadAccess())return;const k=wkey(),rec=Object.assign({},window.ASISTENCIA[k]||{}),keys=new Set();
  $$('usrTable').querySelectorAll('.asis-in').forEach(s=>{const u=s.dataset.u;keys.add(u);const o=rec[u]=Object.assign({},rec[u]||{});if(s.value&&OKST.indexOf(s.value)>=0)o['d'+s.dataset.k]=s.value;else delete o['d'+s.dataset.k];});
- keys.forEach(u=>{const o=rec[u],has=[0,1,2,3,4,5,6].some(i=>o['d'+i]);if(!has&&!o.obs)delete rec[u];});
+ $$('usrTable').querySelectorAll('.asis-ob').forEach(s=>{const u=s.dataset.u;keys.add(u);const o=rec[u]=Object.assign({},rec[u]||{}),v=s.value.trim();if(v)o['o'+s.dataset.k]=v;else delete o['o'+s.dataset.k];});
+ keys.forEach(u=>{const o=rec[u],has=[0,1,2,3,4,5,6].some(i=>o['d'+i]||o['o'+i]);if(!has&&!o.obs)delete rec[u];});
  window.ASISTENCIA[k]=rec;delete draft[k];window.__toast&&window.__toast('Asistencia de la semana '+$$('asisWeek').value+' guardada.');window.renderUsuarios();if(window.saveCloud)await window.saveCloud();};
 
 // ---- Descargar la asistencia (Excel / PDF / JPG), cuadrada en una sola hoja ----
@@ -7253,22 +7294,23 @@ function asisData(mode,y,w,di){
  const mo=monday(y,w),k=asKey(y,w),rec=window.ASISTENCIA[k]||{},dr=draft[k]||{},L=filtrar(),P=L.length,nd=ndays(k);
  const val=(key,i)=>{const d=dr[key];return d&&d['d'+i]!==undefined?d['d'+i]:((rec[key]||{})['d'+i]||'');};
  const kd=v=>(v==='A'||v==='T'||v==='TD')?'a':v==='F'?'f':v?'o':'',dt=i=>new Date(mo.getTime()+i*864e5),days=DN7.slice(0,nd).map((d,i)=>d+' '+fd(dt(i))),ar=US.area?' · Área: '+US.area:'';
+ const obv=(key,i)=>{const d=dr[key];return d&&d['o'+i]!==undefined?d['o'+i]:((rec[key]||{})['o'+i]||'');},obsW=key=>{const p=[],lg=(rec[key]||{}).obs;if(lg)p.push(String(lg));for(let i=0;i<nd;i++){const o=obv(key,i);if(o)p.push(fd(dt(i))+' '+o);}return p.join(', ');};
  const cnt=i=>{const c={a:0,f:0,o:0,sm:0};L.forEach(r=>{const q=kd(val(nk(r),i));if(q)c[q]++;else c.sm++;});return c;};
  if(mode==='day'){
   const c=cnt(di),pc=n=>P?Math.round(n/P*100):0,dl=AS_DF[di]+' '+asDmy(dt(di));
   return {mode,w,y,nd,title:'ASISTENCIA DEL DÍA · '+dl,sub:'Semana '+w+' · '+y+ar+' · '+P+' personas',file:'ASISTENCIA_'+asDmy(dt(di)),
    cards:[{n:P,sub:'personas en la lista'+(c.sm?' · sin marcar: '+c.sm:'')},{n:c.a,sub:'asistencias + tardanzas'},{n:c.f,sub:'del personal'},{n:c.o,sub:'DM + AM + permisos'},{n:pc(c.a)+'%',sub:'asistieron / personal ('+c.a+' de '+P+')'}],
-   head:['N°','NOMBRE','ÁREA','ESTADO'],rows:L.map((r,n)=>{const v=val(nk(r),di);return [n+1,nm(r),areaDe(r),v?v+' · '+(AS_LB[v]||''):'Sin marcar'];}),rc:L.map(r=>val(nk(r),di)),foot:null};
+   head:['N°','NOMBRE','ÁREA','ESTADO','OBSERVACION'],rows:L.map((r,n)=>{const v=val(nk(r),di);return [n+1,nm(r),areaDe(r),v?v+' · '+(AS_LB[v]||''):'Sin marcar',obv(nk(r),di)];}),rc:L.map(r=>val(nk(r),di)),foot:null};
  }
  let a=0,f=0,o=0,dw=0;for(let i=0;i<nd;i++){const c=cnt(i);a+=c.a;f+=c.f;o+=c.o;if(c.a+c.f+c.o)dw++;}
  const den=P*dw,pc=n=>den?Math.round(n/den*100):0,pct=Array.from({length:nd},(_,i)=>{const c=cnt(i);return c.a+c.f?Math.round(c.a/(c.a+c.f)*100)+'%':'';});
  return {mode,w,y,nd,title:'ASISTENCIA SEMANAL · SEMANA '+w+' · '+y,sub:'Del '+fd(mo)+' al '+fd(dt(nd-1))+ar+' · '+P+' personas',file:'ASISTENCIA_SEM'+String(w).padStart(2,'0')+'_'+y,
   cards:[{n:P,sub:'personas en la lista'},{n:a,sub:'suma de la semana'},{n:f,sub:'suma de la semana'},{n:o,sub:'DM + AM + permisos'},{n:pc(a)+'%',sub:'sobre personal × '+dw+' día(s) con registro'}],
-  head:['N°','NOMBRE'].concat(days),rows:L.map((r,n)=>[n+1,nm(r)].concat(Array.from({length:nd},(_,i)=>val(nk(r),i)))),rc:null,foot:['','% asistencia del día'].concat(pct)};
+  head:['N°','NOMBRE'].concat(days).concat(['OBSERVACION']),rows:L.map((r,n)=>[n+1,nm(r)].concat(Array.from({length:nd},(_,i)=>val(nk(r),i))).concat([obsW(nk(r))])),rc:null,foot:['','% asistencia del día'].concat(pct).concat([''])};
 }
 const asSave=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);};
 // fondo de la celda según su código (en la semana, el valor; en el día, la columna ESTADO)
-const asCellBg=(d,ri,ci)=>{if(d.mode==='day')return ci===3?AS_BG[d.rc[ri]]:null;return ci>=2?AS_BG[d.rows[ri][ci]]:null;};
+const asCellBg=(d,ri,ci)=>{if(d.mode==='day')return ci===3?AS_BG[d.rc[ri]]:null;return (ci>=2&&ci<2+d.nd)?AS_BG[d.rows[ri][ci]]:null;};
 // cuadro: ¿semana o día? con calendario al lado para elegir otra fecha
 function asAsk(){return new Promise(res=>{
  const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'],t0=new Date(),today=Date.UTC(t0.getFullYear(),t0.getMonth(),t0.getDate());
@@ -7296,7 +7338,7 @@ function asAsk(){return new Promise(res=>{
 async function asXls(d){
  if(!window.ExcelJS)await asLoad('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js');
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('ASISTENCIA',{views:[{showGridLines:false}]}),bd={style:'thin',color:{argb:'FF1C1C1C'}},B={top:bd,left:bd,bottom:bd,right:bd},fill=h=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+h}}),nC=d.head.length,day=d.mode==='day';
- ws.columns=day?[{width:6},{width:38},{width:20},{width:26}]:[{width:6},{width:38}].concat(Array.from({length:d.nd},()=>({width:12})));
+ ws.columns=day?[{width:6},{width:38},{width:20},{width:26},{width:46}]:[{width:6},{width:38}].concat(Array.from({length:d.nd},()=>({width:12}))).concat([{width:52}]);
  const put=(r,c,v,o,span)=>{span=span||1;if(span>1)ws.mergeCells(r,c,r,c+span-1);for(let k=0;k<span;k++){const x=ws.getCell(r,c+k);x.border=B;x.alignment={horizontal:o.al||'center',vertical:'middle',wrapText:true};if(o.bg)x.fill=fill(o.bg);}const x=ws.getCell(r,c);x.value=v;x.font={bold:!!o.b,size:o.sz||11,italic:!!o.i,color:{argb:'FF'+(o.fg||'000000')}};};
  put(1,1,d.title,{bg:'000000',fg:'FFFFFF',b:1,sz:14},nC);ws.getRow(1).height=26;
  ws.mergeCells(2,1,2,nC);const s2=ws.getCell(2,1);s2.value=d.sub;s2.font={italic:true,size:11};s2.alignment={horizontal:'center'};
@@ -7307,10 +7349,10 @@ async function asXls(d){
   const n=ws.getCell(r+1,c1);n.value=cd.n;n.font={bold:true,size:26,color:{argb:'FF'+col}};n.alignment={horizontal:'left',vertical:'middle',indent:1};
   const t=ws.getCell(r+2,c1);t.value=cd.sub;t.font={size:9,color:{argb:'FF7A8896'}};t.alignment={horizontal:'left',vertical:'middle',indent:1,wrapText:true};ws.getRow(r).height=18;ws.getRow(r+1).height=36;ws.getRow(r+2).height=24;};
  let r=4;
- if(day){xcard(r,1,2,0);xcard(r,3,4,1);r+=4;xcard(r,1,2,2);xcard(r,3,4,3);r+=4;xcard(r,1,4,4);r+=4;}
+ if(day){xcard(r,1,2,0);xcard(r,3,5,1);r+=4;xcard(r,1,2,2);xcard(r,3,5,3);r+=4;xcard(r,1,5,4);r+=4;}
  else{const mid=2+Math.ceil((nC-2)/2),sh=Math.ceil(nC/2);xcard(r,1,2,0);xcard(r,3,mid,1);xcard(r,mid+1,nC,2);r+=4;xcard(r,1,sh,3);xcard(r,sh+1,nC,4);r+=4;}
- const hr=r;d.head.forEach((x,i)=>put(hr,i+1,x,{bg:'2D3139',fg:'FFFFFF',b:1,al:i===1||(day&&i>=2)?'left':'center'}));ws.getRow(hr).height=28;
- d.rows.forEach((row,n)=>row.forEach((v,i)=>put(hr+1+n,i+1,v,{al:i===1||(day&&i>=2)?'left':'center',b:i>=1,bg:asCellBg(d,n,i)||null})));
+ const hr=r;d.head.forEach((x,i)=>put(hr,i+1,x,{bg:'2D3139',fg:'FFFFFF',b:1,al:i===1||(day&&i>=2)||i===nC-1?'left':'center'}));ws.getRow(hr).height=28;
+ d.rows.forEach((row,n)=>row.forEach((v,i)=>put(hr+1+n,i+1,v,{al:i===1||(day&&i>=2)||i===nC-1?'left':'center',b:i>=1&&i<nC-1,bg:asCellBg(d,n,i)||null})));
  let last=hr+d.rows.length;
  if(d.foot){last++;d.foot.forEach((v,i)=>put(last,i+1,v,{bg:'EEF0F2',b:1,al:i===1?'left':'center'}));}
  ws.pageSetup={paperSize:9,orientation:d.rows.length>25?'portrait':'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,printArea:'A1:'+String.fromCharCode(64+nC)+last,margins:{left:.4,right:.4,top:.4,bottom:.4,header:.2,footer:.2}};
@@ -7333,16 +7375,18 @@ async function asPdf(d){
    doc.setFont('helvetica','normal');doc.setFontSize(Math.max(4,Math.min(5.8,ch*.1)));doc.setTextColor(122,136,150);doc.text(doc.splitTextToSize(cd.sub,cw-10).slice(0,3),x+5,top+ch*.84);});
   doc.setTextColor(0,0,0);
   const y0=top+ch+10,nr=d.rows.length+(d.foot?3:2),rowH=(ph-y0-m)/nr*scale,fs=Math.max(3.5,Math.min(10,rowH*.6)),pad=Math.max(.3,(rowH-fs*1.15)/2),w0=Math.max(14,fs*3),wd=Math.max(30,fs*6);
-  const cs=day?{0:{cellWidth:w0},1:{halign:'left',fontStyle:'bold'},2:{halign:'left',cellWidth:Math.max(60,fs*10)},3:{halign:'left',cellWidth:Math.max(80,fs*13)}}:(()=>{const o={0:{cellWidth:w0},1:{cellWidth:pw-2*m-w0-wd*d.nd,halign:'left',fontStyle:'bold'}};for(let i=0;i<d.nd;i++)o[2+i]={cellWidth:wd};return o;})();
+  const cs=day?{0:{cellWidth:w0},1:{halign:'left',fontStyle:'bold'},2:{halign:'left',cellWidth:Math.max(60,fs*10)},3:{halign:'left',cellWidth:Math.max(80,fs*13)},4:{halign:'left',cellWidth:Math.max(110,fs*20),fontStyle:'normal'}}:(()=>{const ow=Math.max(100,fs*18),o={0:{cellWidth:w0},1:{cellWidth:Math.max(80,pw-2*m-w0-wd*d.nd-ow),halign:'left',fontStyle:'bold'}};for(let i=0;i<d.nd;i++)o[2+i]={cellWidth:wd};o[2+d.nd]={cellWidth:ow,halign:'left',fontStyle:'normal'};return o;})();
   const hd=day?d.head:d.head.map(x=>x.replace(' ','\n'));
   doc.autoTable({startY:y0,head:[hd],body:d.rows.concat(d.foot?[d.foot]:[]),theme:'plain',margin:{left:m,right:m,top:y0,bottom:m},tableWidth:pw-2*m,pageBreak:'avoid',styles:{fontSize:fs,cellPadding:pad,lineWidth:.4,lineColor:[28,28,28],halign:'center',valign:'middle'},headStyles:{fillColor:[45,49,57],textColor:255,fontStyle:'bold'},columnStyles:cs,
-   didParseCell:x=>{if(x.section!=='body')return;if(d.foot&&x.row.index===d.rows.length){x.cell.styles.fillColor=[238,240,242];x.cell.styles.fontStyle='bold';return;}if(x.column.index>=(day?3:2))x.cell.styles.fontStyle='bold';const bg=asCellBg(d,x.row.index,x.column.index);if(bg)x.cell.styles.fillColor=asRgb(bg);}});
+   didParseCell:x=>{if(x.section!=='body')return;if(d.foot&&x.row.index===d.rows.length){x.cell.styles.fillColor=[238,240,242];x.cell.styles.fontStyle='bold';return;}if(x.column.index>=(day?3:2)&&x.column.index<d.head.length-1)x.cell.styles.fontStyle='bold';const bg=asCellBg(d,x.row.index,x.column.index);if(bg)x.cell.styles.fillColor=asRgb(bg);}});
   if(doc.getNumberOfPages()===1)break;scale*=.9;
  }
  doc.save(d.file+'.pdf');
 }
 function asJpg(d){
- const day=d.mode==='day',W=day?[56,440,240,300]:[56,420].concat(Array.from({length:d.nd},()=>112)),tw=W.reduce((a,b)=>a+b,0),TH=64,SH=34,CH=128,GP=16,HH=44,RH=34,FH=40,H=TH+SH+CH+GP+HH+RH*d.rows.length+(d.foot?FH:0)+10,SC=2,cv=document.createElement('canvas');
+ const day=d.mode==='day',nc=d.head.length,W=day?[56,360,200,240,420]:[56,320].concat(Array.from({length:d.nd},()=>100)).concat([480]),tw=W.reduce((a,b)=>a+b,0),TH=64,SH=34,CH=128,GP=16,HH=44,RH=34,FH=40,LH=20,mg=document.createElement('canvas').getContext('2d');mg.font='16px Arial';
+ const wrapT=(t,w)=>{t=String(t==null?'':t);if(!t)return[''];const out=[];let cur='';t.split(/\s+/).forEach(wd=>{const tr=cur?cur+' '+wd:wd;if(mg.measureText(tr).width>w&&cur){out.push(cur);cur=wd;}else cur=tr;});if(cur)out.push(cur);return out;},RHs=d.rows.map(r=>Math.max(RH,wrapT(r[nc-1],W[nc-1]-16).length*LH+14)),
+ H=TH+SH+CH+GP+HH+RHs.reduce((a,b)=>a+b,0)+(d.foot?FH:0)+10,SC=2,cv=document.createElement('canvas');
  cv.width=tw*SC;cv.height=H*SC;const g=cv.getContext('2d');g.scale(SC,SC);g.fillStyle='#fff';g.fillRect(0,0,tw,H);
  const fit=(t,w)=>{t=String(t==null?'':t);if(g.measureText(t).width>w){while(t.length>1&&g.measureText(t+'…').width>w)t=t.slice(0,-1);t+='…';}return t;};
  const cell=(x,y,w,h,txt,o)=>{g.fillStyle=o.bg||'#fff';g.fillRect(x,y,w,h);g.strokeStyle='#1c1c1c';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);g.fillStyle=o.fg||'#111';g.font=o.font;g.textAlign=o.al||'center';g.textBaseline='middle';g.fillText(fit(txt,w-16),(o.al==='left')?x+10:x+w/2,y+h/2+1);};
@@ -7356,8 +7400,10 @@ function asJpg(d){
   g.fillStyle=col;g.font='bold 42px Arial';g.fillText(String(cd.n),x+12,cy+80);
   g.fillStyle='#7a8896';g.font='12px Arial';g.fillText(fit(cd.sub,cw-22),x+12,cy+102);});
  let y=TH+SH+CH+GP,x=0;
- d.head.forEach((hd,i)=>{cell(x,y,W[i],HH,hd,{bg:'#2d3139',fg:'#fff',font:'bold 16px Arial',al:i===1||(day&&i>=2)?'left':'center'});x+=W[i];});y+=HH;
- d.rows.forEach((r,ri)=>{x=0;r.forEach((v,i)=>{const bg=asCellBg(d,ri,i);cell(x,y,W[i],RH,v,{bg:bg?'#'+bg:'#fff',font:(i>=1?'bold ':'')+'16px Arial',al:i===1||(day&&i>=2)?'left':'center'});x+=W[i];});y+=RH;});
+ d.head.forEach((hd,i)=>{cell(x,y,W[i],HH,hd,{bg:'#2d3139',fg:'#fff',font:'bold 16px Arial',al:i===1||(day&&i>=2)||i===nc-1?'left':'center'});x+=W[i];});y+=HH;
+ d.rows.forEach((r,ri)=>{x=0;const rh=RHs[ri];r.forEach((v,i)=>{const bg=asCellBg(d,ri,i);
+   if(i===nc-1){cell(x,y,W[i],rh,'',{bg:'#fff',font:'16px Arial'});g.fillStyle='#111';g.font='16px Arial';g.textAlign='left';g.textBaseline='middle';wrapT(v,W[i]-16).forEach((ln,k)=>g.fillText(ln,x+10,y+7+LH*k+LH/2));}
+   else cell(x,y,W[i],rh,v,{bg:bg?'#'+bg:'#fff',font:(i>=1?'bold ':'')+'16px Arial',al:i===1||(day&&i>=2)?'left':'center'});x+=W[i];});y+=rh;});
  if(d.foot){x=0;d.foot.forEach((v,i)=>{cell(x,y,W[i],FH,v,{bg:'#eef0f2',font:'bold 16px Arial',al:i===1?'left':'center'});x+=W[i];});}
  cv.toBlob(b=>{if(!b){alert('No se pudo generar la imagen.');return;}asSave(b,d.file+'.jpg');},'image/jpeg',0.95);
 }
