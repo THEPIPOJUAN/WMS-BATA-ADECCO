@@ -1474,7 +1474,7 @@ body.v38-tv{--ui:1.25}
 @media screen and (min-width:2200px){:root{--ui:1.3}}
 @media screen and (max-width:900px){:root{--ui:1}.wrap{padding-right:14px}body.v38-side .wrap{padding-left:14px}}
 </style>
-<style>#mtTable tr.mt-orph td{background:#ffd3d6!important;color:#8a0f19}#mtTable tr.mt-orph td b{color:#8a0f19}</style>
+<style>#mtTable tr.mt-orph td{background:#d6ecff!important;color:#0b4a7a}#mtTable tr.mt-orph td b{color:#0b4a7a}#mtTable tr.mt-falta td{background:#ffd3d6!important;color:#8a0f19}#mtTable tr.mt-falta td b{color:#8a0f19}.sel-ck,.mt-ck,#selAll,#mtSelAll{accent-color:#1e9b4a}</style>
 </head>
 <body>
 <div class="wrap">
@@ -7048,6 +7048,9 @@ function updDirty(){$$('mtDirty').textContent=metaDirty?'● Cambios sin guardar
 async function persistMetas(){if(window.saveCloud)await window.saveCloud();metaDirty=false;updDirty();window.__refreshMetas&&window.__refreshMetas();}
 window.__refreshMetas=function(){clearTimeout(window.__rmT);window.__rmT=setTimeout(()=>{try{if(typeof render==='function')render();}catch(e){}try{window.__resumenUsuarios&&window.__resumenUsuarios();}catch(e){}},250);};   // reportes y semáforos del dashboard con la meta nueva
 window.addEventListener('beforeunload',e=>{if(metaDirty){e.preventDefault();e.returnValue='';}});
+// META: celeste = está en META pero no en USUARIOS; rojo = está en USUARIOS y hoy tiene falta (vista del día actual)
+function faltaHoy(u){const n=isoNow(),rec=(window.ASISTENCIA||{})[asKey(n.y,n.w)]||{},y=rec[nk(u)];return !!(y&&y['d'+((new Date().getDay()+6)%7)]==='F');}
+function rowCls(m){const u=findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre});return !u?' class="mt-orph" title="Está en META pero no en la lista de USUARIOS"':(faltaHoy(u)?' class="mt-falta" title="Faltó hoy"':'');}
 function renderMetas(){
  if(!$$('mtYear').value){const n=isoNow();$$('mtYear').value=n.y;$$('mtWeek').value=n.w;}if(!$$('mtSince').value)$$('mtSince').value=todayISO();
  syncMetasUsuarios();refreshLists();derivarCriterios();ensureCatsCero();updDirty();
@@ -7055,12 +7058,12 @@ function renderMetas(){
  $$('mtRange').textContent='del '+fd(mo)+' al '+fd(new Date(mo.getTime()+5*864e5));
  const all=window.METAS,L=metasFiltradas(),avg=all.filter(m=>Number(m.meta)>0).length?all.reduce((s,m)=>s+(Number(m.meta)||0),0)/all.filter(m=>Number(m.meta)>0).length:0,cats=Object.keys(window.METACAT);
  $$('mtStatus').textContent=all.length?'Personas con meta: '+fmn(all.length)+(L.length!==all.length?' · mostrando '+fmn(L.length):'')+' · promedio actual '+fmn(avg)+' und/h · Packing: estándar de '+fmn(window.__metaPackStd?window.__metaPackStd():500)+' und/h.':'Sin metas cargadas.';
- {const nOr=all.filter(m=>!findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre})).length;if(nOr)$$('mtStatus').textContent+=' · '+nOr+' en META que no están en USUARIOS (en rojo).';}
+ {const nOr=all.filter(m=>!findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre})).length,nFa=all.filter(m=>{const u=findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre});return u&&faltaHoy(u);}).length;if(nOr)$$('mtStatus').textContent+=' · '+nOr+' en META que no están en USUARIOS (en celeste).';if(nFa)$$('mtStatus').textContent+=' · '+nFa+' con falta hoy (en rojo).';}
  $$('mtSelBar').style.display=metaMass?'flex':'none';$$('mtSelCount').textContent=MSEL.size+' seleccionado'+(MSEL.size===1?'':'s');$$('mtSelEditBtn').disabled=!MSEL.size;$$('mtSelDelBtn').disabled=!MSEL.size;
  const opt=c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>';
  buildMF(days,L,all);
  $$('mtTable').innerHTML='<tr>'+(metaMass?'<th><input type="checkbox" id="mtSelAll" title="Seleccionar todo"'+(L.length&&L.every(m=>MSEL.has(mk(m)))?' checked':'')+'></th>':'')+'<th class="name">USUARIO</th><th class="name">NOMBRE</th><th>ÁREA</th><th>GRUPO</th>'+days.map((d,i)=>{const n=metaFilt.col[d]?metaFilt.col[d].size:0;return '<th'+(n?' style="background:#ffe1a8"':(d===todayISO()?' style="background:#d7f0df"':''))+'>'+DN[i]+'<br>'+d.slice(8,10)+'/'+d.slice(5,7)+(d===todayISO()?'<br><b style="font-size:10px;color:#1e8a3c">● HOY</b>':'')+'<br><button type="button" class="mf-hb'+(n?' on':'')+'" data-mfc="'+d+'">'+(n?'Categorías ('+n+')':'Categorías ▾')+'</button></th>';}).join('')+'<th></th></tr>'
-  +L.map(m=>'<tr'+(findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre})?'':' class="mt-orph" title="Está en META pero no en la lista de USUARIOS"')+'>'+(metaMass?'<td><input type="checkbox" class="mt-ck" data-k="'+esc(mk(m))+'"'+(MSEL.has(mk(m))?' checked':'')+'></td>':'')+(metaEditCols?['usuario','nombre','area','grupo'].map(f=>'<td'+(f==='usuario'||f==='nombre'?' class="name"':'')+'><input class="mt-tx" data-k="'+esc(mk(m))+'" data-f="'+f+'"'+(f==='area'?' list="dlArea"':f==='grupo'?' list="dlGrupo"':'')+' value="'+esc(m[f]||'')+'"></td>').join(''):'<td class="name"><b>'+esc(m.usuario||'')+'</b></td><td class="name">'+esc(m.nombre||'')+'</td><td>'+esc(m.area||'')+'</td><td>'+esc(m.grupo||'')+'</td>')
+  +L.map(m=>'<tr'+rowCls(m)+'>'+(metaMass?'<td><input type="checkbox" class="mt-ck" data-k="'+esc(mk(m))+'"'+(MSEL.has(mk(m))?' checked':'')+'></td>':'')+(metaEditCols?['usuario','nombre','area','grupo'].map(f=>'<td'+(f==='usuario'||f==='nombre'?' class="name"':'')+'><input class="mt-tx" data-k="'+esc(mk(m))+'" data-f="'+f+'"'+(f==='area'?' list="dlArea"':f==='grupo'?' list="dlGrupo"':'')+' value="'+esc(m[f]||'')+'"></td>').join(''):'<td class="name"><b>'+esc(m.usuario||'')+'</b></td><td class="name">'+esc(m.nombre||'')+'</td><td>'+esc(m.area||'')+'</td><td>'+esc(m.grupo||'')+'</td>')
    +days.map(d=>{const v=metaAt(m,d),c=catAt(m,d),chg=histOf(m).some(e=>e.d===d&&e.d!==FOREVER),st=chg?' style="background:#fbe9c3"':(d===todayISO()?' style="background:#eaf7ee"':'');
      return '<td'+st+'><select class="mt-cat" data-k="'+esc(mk(m))+'" data-d="'+d+'"><option value=""></option>'+cats.map(opt).join('')+(c&&cats.indexOf(c)<0?'<option value="'+esc(c)+'">'+esc(c)+'</option>':'')+'</select></td>';}).join('')
    +'<td style="white-space:nowrap"><button class="btn pw-btn" data-me="'+esc(mk(m))+'" type="button">Editar</button> <button class="btn pw-btn" data-md="'+esc(mk(m))+'" type="button">Eliminar</button></td></tr>').join('');
@@ -8057,10 +8060,10 @@ window.__leerPDFAsist=leerPDF;init();window.__repsemCollect=collect;window.__rep
 
 </script>
 <script>
-/* Cruz de referencia (+): al pasar el cursor por una tabla se resalta la fila y la columna de la celda. Para excluir una tabla: class="no-xh" */
+/* Cruz de referencia (+) en verde claro: al pasar el cursor por una tabla se resalta la fila y la columna de la celda. Para excluir una tabla: class="no-xh" */
 (function(){
  const st=document.createElement('style');
- st.textContent='.xh-r,.xh-c{box-shadow:inset 0 0 0 9999px rgba(227,27,42,.09)!important}.xh-x{box-shadow:inset 0 0 0 9999px rgba(227,27,42,.24)!important;outline:2px solid rgba(227,27,42,.6);outline-offset:-2px}';
+ st.textContent='.xh-r,.xh-c{box-shadow:inset 0 0 0 9999px rgba(76,200,110,.16)!important}.xh-x{box-shadow:inset 0 0 0 9999px rgba(76,200,110,.34)!important;outline:2px solid rgba(40,170,80,.7);outline-offset:-2px}';
  document.head.appendChild(st);
  let cur=null,hl=[];
  const clear=()=>{hl.forEach(c=>c.classList.remove('xh-r','xh-c','xh-x'));hl=[];};
