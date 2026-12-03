@@ -1475,6 +1475,45 @@ body.v38-tv{--ui:1.25}
 @media screen and (max-width:900px){:root{--ui:1}.wrap{padding-right:14px}body.v38-side .wrap{padding-left:14px}}
 </style>
 <style>#mtTable tr.mt-orph td{background:#d6ecff!important;color:#0b4a7a}#mtTable tr.mt-orph td b{color:#0b4a7a}#mtTable tr.mt-falta td{background:#ffd3d6!important;color:#8a0f19}#mtTable tr.mt-falta td b{color:#8a0f19}.sel-ck,.mt-ck,#selAll,#mtSelAll{accent-color:#1e9b4a}</style>
+<style id="usrBtnStyle">
+/* ===== Botones del módulo USUARIOS: más visibles y con color según su función ===== */
+#view-usuarios{--b-red:#e31b2a;--b-green:#1e8a4c;--b-blue:#2e6da4;--b-navy:#2d3139}
+#view-usuarios .mod-actions{background:#f3f6f9;border:1px solid #e1e7ed;border-radius:14px;padding:10px 12px;gap:8px}
+#view-usuarios .mod-actions>b{color:#3b4d5c}
+#view-usuarios #usrDlBar{background:#eaf2fb;border-color:#bcd3ea}
+#view-usuarios .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:9px 16px;border-radius:10px;border:2px solid #aeb9c5;background:#fff;color:var(--b-navy);font-weight:800;font-size:13.5px;line-height:1.1;cursor:pointer;box-shadow:0 2px 0 rgba(45,49,57,.14);transition:transform .12s,box-shadow .12s,background .12s,color .12s,border-color .12s}
+#view-usuarios .btn:hover{background:var(--b-navy);color:#fff;border-color:var(--b-navy);transform:translateY(-1px);box-shadow:0 4px 10px rgba(45,49,57,.25)}
+#view-usuarios .btn:active{transform:translateY(1px);box-shadow:none}
+#view-usuarios .btn:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+#view-usuarios .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+/* filtro / modo activo */
+#view-usuarios .btn.on{background:var(--b-navy);color:#fff;border-color:var(--b-navy);box-shadow:0 3px 8px rgba(45,49,57,.3)}
+/* AGREGAR / CREAR: rojo de la marca */
+#view-usuarios #usrAddBtn,#view-usuarios #mtAddBtn,#view-usuarios #grAdd,#view-usuarios #ccAdd{background:var(--b-red);border-color:var(--b-red);color:#fff;box-shadow:0 3px 0 #a91420}
+#view-usuarios #usrAddBtn:hover,#view-usuarios #mtAddBtn:hover,#view-usuarios #grAdd:hover,#view-usuarios #ccAdd:hover{background:#c4121f;border-color:#c4121f}
+/* GUARDAR / APLICAR / CONFIRMAR: verde, la acción principal */
+#view-usuarios #usrSaveBtn,#view-usuarios #asisSave,#view-usuarios #mtSaveAll,#view-usuarios #mtSave,#view-usuarios #mmApply{background:var(--b-green);border-color:var(--b-green);color:#fff;box-shadow:0 3px 0 #146236;font-size:14px}
+#view-usuarios #usrSaveBtn:hover,#view-usuarios #asisSave:hover,#view-usuarios #mtSaveAll:hover,#view-usuarios #mtSave:hover,#view-usuarios #mmApply:hover{background:#166f3c;border-color:#166f3c}
+/* CARGAR ARCHIVO: azul sólido */
+#view-usuarios label.btn{background:var(--b-blue);border-color:var(--b-blue);color:#fff;box-shadow:0 3px 0 #1f4f7e}
+#view-usuarios label.btn:hover{background:#245a8a;border-color:#245a8a}
+/* DESCARGAR: azul claro con borde azul */
+#view-usuarios #usrDownBtn,#view-usuarios #usrPdfBtn,#view-usuarios #usrJpgBtn,#view-usuarios #asisXls,#view-usuarios #asisPdf,#view-usuarios #asisJpg,#view-usuarios #mtDown{background:#e3effb;border-color:var(--b-blue);color:#1b4a78;box-shadow:0 2px 0 rgba(46,109,164,.35)}
+#view-usuarios #usrDownBtn:hover,#view-usuarios #usrPdfBtn:hover,#view-usuarios #usrJpgBtn:hover,#view-usuarios #asisXls:hover,#view-usuarios #asisPdf:hover,#view-usuarios #asisJpg:hover,#view-usuarios #mtDown:hover{background:var(--b-blue);border-color:var(--b-blue);color:#fff}
+/* EDITAR / HABILITAR EDICIÓN: ámbar */
+#view-usuarios #asisUnlock,#view-usuarios #mtEditBtn,#view-usuarios #mtSelEditBtn{background:#ffe08a;border-color:#d99a00;color:#4a3500;box-shadow:0 2px 0 rgba(217,154,0,.5)}
+#view-usuarios #asisUnlock:hover,#view-usuarios #mtEditBtn:hover,#view-usuarios #mtSelEditBtn:hover{background:#d99a00;border-color:#d99a00;color:#fff}
+/* BORRAR: rojo en contorno */
+#view-usuarios #selDelBtn,#view-usuarios #mtSelDelBtn{background:#fff;border-color:var(--b-red);color:#b3141e!important;box-shadow:0 2px 0 rgba(227,27,42,.35)}
+#view-usuarios #selDelBtn:hover,#view-usuarios #mtSelDelBtn:hover{background:var(--b-red);border-color:var(--b-red);color:#fff!important}
+/* CANCELAR / CERRAR / SALIR: gris discreto */
+#view-usuarios #usrCancelBtn,#view-usuarios #mtCancel,#view-usuarios #mmCancel,#view-usuarios #grClose,#view-usuarios #ccClose,#view-usuarios #selExitBtn,#view-usuarios #mtSelExitBtn,#view-usuarios #mtFClr{background:#eef1f4;border-color:#c4ccd5;color:#4a5866;box-shadow:none}
+/* navegación ◀ ▶ y "Semana actual": compactos */
+#view-usuarios #asisPrev,#view-usuarios #asisNext,#view-usuarios #mtPrev,#view-usuarios #mtNext{min-width:42px;padding:9px 12px;font-size:15px}
+/* acciones dentro de filas de tablas: pequeñas */
+#view-usuarios .btn.pw-btn{min-height:0;padding:5px 10px;font-size:12px;border-width:1.5px;border-radius:8px;box-shadow:none}
+#view-usuarios .mod-actions label,#view-usuarios .mod-actions .pdetsel{font-weight:700}
+</style>
 </head>
 <body>
 <div class="wrap">
