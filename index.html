@@ -5584,7 +5584,7 @@ async function login(){
   refreshAuth();
   await checkRemote();
 }
-const UPLOAD_PASSWORD='BATA2026';
+let UPLOAD_PASSWORD='';   // la contraseña ya NO está en el código: se pide al autorizar, vive solo en memoria y la valida el servidor
 let uploadAuthorized=false;
 function setUploadGate(ok){
   uploadAuthorized=!!ok;
@@ -5595,12 +5595,15 @@ function setUploadGate(ok){
 function requestUploadAccess(){
   if(uploadAuthorized)return true;
   const v=window.prompt('Contraseña para subir y guardar datos:');
-  if(v===UPLOAD_PASSWORD){setUploadGate(true);notice('Carga autorizada.',true);return true;}
-  if(v!==null)alert('Contraseña incorrecta.'); return false;
+  if(v){UPLOAD_PASSWORD=v;setUploadGate(true);verifyUploadPw();notice('Carga autorizada.',true);return true;}
+  if(v!==null)alert('Escribe la contraseña.'); return false;
 }
+function resetUpload(){UPLOAD_PASSWORD='';setUploadGate(false);}
+window.__pwFail=function(e){const m=String((e&&(e.message||e.details))||e||'').toLowerCase();if(/no autorizado|contrase.a de carga incorrecta|28000/.test(m)){resetUpload();alert('Contraseña de carga incorrecta. Vuelve a autorizar la carga con la contraseña correcta.');}};
+async function verifyUploadPw(){try{if(!sb)return;const q=await sb.rpc('check_upload_password',{p_password:UPLOAD_PASSWORD});if(q&&!q.error&&q.data===false){resetUpload();alert('Contraseña incorrecta.');}}catch(e){}}   // el servidor es quien decide
 function requireEditor(){return requestUploadAccess();}
 window.requestUploadAccess=requestUploadAccess;
-window.requestMassAccess=function(){const v=window.prompt('Contraseña para la selección masiva:');if(v===UPLOAD_PASSWORD){setUploadGate(true);return true;}if(v!==null)alert('Contraseña incorrecta.');return false;};
+window.requestMassAccess=function(){const v=window.prompt('Contraseña para la selección masiva:');if(v&&(!UPLOAD_PASSWORD||v===UPLOAD_PASSWORD)){if(!UPLOAD_PASSWORD){UPLOAD_PASSWORD=v;verifyUploadPw();}setUploadGate(true);return true;}if(v!==null)alert('Contraseña incorrecta.');return false;};
 window.saveCloud=saveCloud;
 // ---- Ahorro de disco en la nube: la lectura grande se guarda en el equipo y solo se vuelve a bajar si cambió la versión ----
 function __idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('wms_cloud_cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
@@ -5658,7 +5661,7 @@ async function __savePartsMode(){
       try{const pv=JSON.parse(localStorage.getItem('PICKING_CLOUD_HASHES')||'{}');pv[k]=hk[k];localStorage.setItem('PICKING_CLOUD_HASHES',JSON.stringify(pv));}catch(e){}
       window.__pcVal=window.__pcVal||{};window.__pcVal[k]={h:hk[k],v:snap[k]};await __pcPut(k,{h:hk[k],d});ok++;
     }catch(e){const msg=(e&&((e.code?e.code+': ':'')+(e.message||e.details||e.hint)))||String(e);
-      notice('❌ No se pudo guardar "'+k+'": '+msg+(ok?' · Ya se guardaron '+ok+' de '+chg.length+' partes; al volver a guardar continúa con el resto.':' · Espera unos minutos y vuelve a guardar.'),true);return false;}
+      __pwFail(e);notice('❌ No se pudo guardar "'+k+'": '+msg+(ok?' · Ya se guardaron '+ok+' de '+chg.length+' partes; al volver a guardar continúa con el resto.':' · Espera unos minutos y vuelve a guardar.'),true);return false;}
   }
   if(sync0&&lastTs){localStorage.setItem('PICKING_LAST_CLOUD_VERSION',lastTs);updateCloudButton(false);hideUpdBar();}
   notice('✅ Datos guardados en la nube ('+ok+' parte'+(ok===1?'':'s')+' · '+mb.toFixed(1)+' MB · '+((Date.now()-t0)/1000).toFixed(1)+' s). Al abrir en otra PC se cargarán solos.',true);
@@ -5717,7 +5720,7 @@ async function saveCloud(){
       notice(noDet?'⚠️ Guardado SIN el detalle por hora (era muy pesado): el clic en las cantidades solo funcionará en la PC donde subiste el archivo.'+info:'✅ Datos guardados en la nube. Al abrir en otra PC se cargarán solos.'+info,true);return true;
     }catch(e){last=e;const m=String((e&&(e.message||e.details))||e).toLowerCase();if(/timeout|timed out|connection|network|failed to fetch|fetch failed|\b50[234]\b|\b52[0-4]\b/.test(m)){net=true;break;}}
   }
-  notice('❌ No se pudo guardar: '+((last&&((last.code?last.code+': ':'')+(last.message||last.details||last.hint)))||String(last))+(net?' · La base está lenta o saturada: no se reintentó para no sobrecargarla. Espera unos minutos y vuelve a guardar.':''),true);return false;
+  __pwFail(last);notice('❌ No se pudo guardar: '+((last&&((last.code?last.code+': ':'')+(last.message||last.details||last.hint)))||String(last))+(net?' · La base está lenta o saturada: no se reintentó para no sobrecargarla. Espera unos minutos y vuelve a guardar.':''),true);return false;
 }
 
 
