@@ -1514,6 +1514,7 @@ body.v38-tv{--ui:1.25}
 #view-usuarios .btn.pw-btn{min-height:0;padding:5px 10px;font-size:12px;border-width:1.5px;border-radius:8px;box-shadow:none}
 #view-usuarios .mod-actions label,#view-usuarios .mod-actions .pdetsel{font-weight:700}
 </style>
+<style id="mtCntStyle">#mtTable th.mt-n,#mtTable td.mt-n{text-align:center!important;width:48px;min-width:48px;font-weight:800;background:#eef3f8;color:#2d3139}#mtTable th.mt-n b{display:block;font-size:15px;color:#1e8a4c}#mtTable td.mt-n.x{color:#9aa7b4;font-weight:600}</style>
 </head>
 <body>
 <div class="wrap">
@@ -5939,6 +5940,27 @@ function askOp(){return new Promise(res=>{
  o.innerHTML='<div class="opbox"><div class="ophead">¿QUÉ FORMATO ESTÁ SUBIENDO?</div><div class="opbtns"><button data-op="PICKING">PICKING</button><button data-op="PACKING">PACKING</button></div><a href="#" class="opcancel">Cancelar</a></div>';
  o.addEventListener('click',e=>{const b=e.target.closest('button[data-op]');if(b){o.remove();res(b.dataset.op);}else if(e.target.closest('.opcancel')||e.target===o){e.preventDefault();o.remove();res(null);}});
  document.body.appendChild(o);});}
+// ---- Aviso de carga duplicada: reconoce día + hora y ofrece REEMPLAZAR / FUSIONAR ----
+const tpad=n=>String(n).padStart(2,'0');
+const tfmt=ts=>{const d=new Date(ts);return tpad(d.getUTCDate())+'/'+tpad(d.getUTCMonth()+1)+' '+tpad(d.getUTCHours())+':'+tpad(d.getUTCMinutes());};
+const trng=a=>{let lo=Infinity,hi=-Infinity;for(const x of a){const t=x&&x.ts;if(Number.isFinite(t)){if(t<lo)lo=t;if(t>hi)hi=t;}}return lo===Infinity?null:{a:lo,b:hi};};
+function askReplace(o){return new Promise(res=>{
+ if(!document.getElementById('rpStyle')){const st=document.createElement('style');st.id='rpStyle';st.textContent="#rpModal{position:fixed;inset:0;background:rgba(20,24,30,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px}#rpModal .rpbox{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:20px 22px;font-family:inherit;color:#2d3139}#rpModal h3{margin:0 0 4px;font-size:18px}#rpModal .rpsub{color:#5b6b7c;font-size:13px;margin-bottom:12px}#rpModal .rpinfo{display:grid;gap:8px;margin-bottom:12px}#rpModal .rpi{border:1px solid #dfe6ec;border-radius:10px;padding:9px 12px;background:#f6f9fb;font-size:13.5px;line-height:1.35}#rpModal .rpi b{display:block;font-size:11.5px;letter-spacing:.4px;color:#5b6b7c;margin-bottom:2px}#rpModal .rpi.nw{background:#eaf2fb;border-color:#bcd3ea}#rpModal .rpwarn{background:#fff4d6;border:1px solid #e0b64a;color:#5a4100;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:12px}#rpModal .rpbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){#rpModal .rpbtns{grid-template-columns:1fr}}#rpModal button{cursor:pointer;border-radius:12px;border:2px solid;padding:12px 12px 10px;text-align:left;font-family:inherit;transition:transform .12s,box-shadow .12s}#rpModal button:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,0,0,.25)}#rpModal button:focus-visible{outline:3px solid #ffb703;outline-offset:2px}#rpModal button strong{display:block;font-size:16px;letter-spacing:.5px;margin-bottom:4px}#rpModal button span{display:block;font-size:12.5px;font-weight:600;line-height:1.35}#rpModal .rrep{background:#e31b2a;border-color:#e31b2a;color:#fff}#rpModal .rfus{background:#1e8a4c;border-color:#1e8a4c;color:#fff}";document.head.appendChild(st);}
+ const L=n=>Math.round(n).toLocaleString('es-PE');
+ const rngTxt=(r,fb)=>r?tfmt(r.a)+' → '+tfmt(r.b):fb;
+ const partial=o.ex&&o.nw&&(o.ex.a<o.nw.a||o.ex.b>o.nw.b);
+ const m=document.createElement('div');m.id='rpModal';
+ m.innerHTML='<div class="rpbox" role="dialog" aria-modal="true"><h3>Ya hay producción de '+o.op+' cargada</h3><div class="rpsub">Fechas del archivo: '+o.dates+'</div>'
+  +'<div class="rpinfo"><div class="rpi"><b>YA CARGADO</b>'+rngTxt(o.ex,o.dates)+' · <strong>'+L(o.exU)+' und</strong></div>'
+  +'<div class="rpi nw"><b>ESTE ARCHIVO · '+o.tipo+'</b>'+rngTxt(o.nw,o.dates)+' · <strong>'+L(o.nwU)+' und</strong></div></div>'
+  +'<div class="rpwarn">⚠ En <b>'+o.menos+'</b> casos (usuario + hora) este archivo trae <b>menos líneas</b> que lo ya cargado. FUSIONAR conservaría lo anterior; REEMPLAZAR deja solo este archivo (úsalo si es una versión corregida).'+(partial?' Ojo: REEMPLAZAR quita <b>todo</b> lo cargado de esos días, incluso las horas que este archivo no trae.':'')+'</div>'
+  +'<div class="rpbtns"><button type="button" class="rrep" data-r="1"><strong>REEMPLAZAR</strong><span>Quita lo ya cargado de esos días y deja solo este archivo. Úsalo si la descarga del WMS es acumulada (repite lo anterior).</span></button>'
+  +'<button type="button" class="rfus" data-r="0"><strong>FUSIONAR</strong><span>Conserva lo ya cargado y solo agrega las líneas nuevas. Úsalo si este archivo trae otro horario u otras líneas.</span></button></div></div>';
+ const kd=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();done(false);}};
+ const done=v=>{document.removeEventListener('keydown',kd,true);m.remove();res(v);};
+ m.addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(b)done(b.dataset.r==='1');else if(e.target===m)done(false);});
+ document.addEventListener('keydown',kd,true);
+ document.body.appendChild(m);const f=m.querySelector('.rfus');f&&f.focus();});}
 window.FILES=window.FILES||[];
 const newSrc=(name,op,kind)=>{const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);window.FILES.push({id,name,op,kind,at:new Date().toISOString()});return id;};
 window.__newSrc=(n,o,k)=>newSrc(n,o,k);
@@ -5954,7 +5976,7 @@ function report(added,dup,label){
 async function save(){try{if(window.saveCloud)await window.saveCloud();}catch(e){}}
 // Formato Data: por Fecha+Usuario conserva la versión con más líneas (no duplica)
 function mergeD(nr,op){
- const k=r=>r.d+'|'+r.u,ns=new Set(nr),ex=new Map(),nl=new Map();
+ const k=r=>r.d+'|'+r.u+'|'+(+r.h),ns=new Set(nr),ex=new Map(),nl=new Map();
  [HIST_DATA,DAY_DATA].forEach(a=>a.forEach(r=>{if(ns.has(r)||opOf(r)!==op)return;ex.set(k(r),(ex.get(k(r))||0)+(Number(r.r)||0));}));
  nr.forEach(r=>nl.set(k(r),(nl.get(k(r))||0)+(Number(r.r)||0)));
  let added=0,dup=0;const drop=new Set(),repl=new Set();
@@ -5980,12 +6002,20 @@ updateDayData=async function(fl){
   const meta=DAY_META.length>pm?DAY_META[DAY_META.length-1]:null;if(meta){meta.op=op;meta.src=sid;}
   let replaced=false;{const ns=new Set(nr),ND=new Set(nr.map(x=>x.d)),exr=HIST_DATA.concat(DAY_DATA).filter(x=>!ns.has(x)&&opOf(x)===op&&ND.has(x.d));
    if(exr.length){const nn=a=>a.reduce((q,x)=>q+(Number(x.n)||0),0),L=n=>Math.round(n).toLocaleString('es-PE');
-    if(confirm('Ya hay producción de '+op+' cargada para '+[...ND].map(labelDate).join(', ')+' ('+L(nn(exr))+' und).\nEsta carga trae '+L(nn(nr))+' und.\n\nAceptar → REEMPLAZAR: se quita lo anterior de ese día y queda solo este archivo (úsalo si la descarga del WMS es acumulada).\nCancelar → FUSIONAR: solo se agregan las líneas nuevas.')){
+    const ndSet=new Set(DAY_DETAILS.slice(pt)),exDet=HIST_DETAILS.concat(DAY_DETAILS).filter(x=>!ndSet.has(x)&&opOf(x)===op&&ND.has(x.d)),
+     exR=trng(exDet),nwR=trng(pkInfo?pkInfo.details:DAY_DETAILS.slice(pt)),nDias=ND.size,
+     tipo=nDias===1?'DÍA ENTERO (00:00 → 23:59)':nDias===2?'DÍA PARTIDO (20:00 → 19:59)':nDias+' DÍAS',
+     kf=r=>r.d+'|'+r.u+'|'+(+r.h),exM=new Map(),nwM=new Map();
+    exr.forEach(r=>exM.set(kf(r),(exM.get(kf(r))||0)+(Number(r.r)||0)));nr.forEach(r=>nwM.set(kf(r),(nwM.get(kf(r))||0)+(Number(r.r)||0)));
+    // conflicto real = misma fecha + usuario + hora donde el archivo nuevo trae MENOS líneas que lo ya cargado
+    let cruzan=0,menos=0;nwM.forEach((n,key)=>{const e=exM.get(key)||0;if(e>0){cruzan++;if(n<e)menos++;}});
+    if(!menos)window.__toast&&window.__toast('🔀 '+op+': '+(cruzan?'fusionado automático ('+cruzan+' usuario-hora ya estaban cargados y se ignoraron o ampliaron).':'horario distinto al ya cargado'+(exR&&nwR?' ('+tfmt(exR.a)+' → '+tfmt(exR.b)+')':'')+' → se sumó sin reemplazar.'));
+    if(menos&&await askReplace({op,dates:[...ND].map(labelDate).join(', '),ex:exR,nw:nwR,exU:nn(exr),nwU:nn(nr),tipo,menos})){
      const nd=new Set(DAY_DETAILS.slice(pt)),del=x=>!ns.has(x)&&!nd.has(x)&&opOf(x)===op&&ND.has(x.d);
      HIST_DATA=HIST_DATA.filter(x=>!del(x));DAY_DATA=DAY_DATA.filter(x=>!del(x));HIST_DETAILS=HIST_DETAILS.filter(x=>!del(x));DAY_DETAILS=DAY_DETAILS.filter(x=>!del(x));replaced=true;}}}
   let added=meta?meta.added||0:0,dup=meta?meta.duplicates||0:0;
   if(nr.length&&(replaced||DAY_DETAILS.length===pt)){const r=replaced?{added:nr.length,dup:0,drop:new Set(),repl:new Set()}:mergeD(nr,op);added=r.added;dup=r.dup;
-   if(pkInfo){const kk=d=>d.d+'|'+d.u;DAY_DETAILS=DAY_DETAILS.filter(d=>!(opOf(d)===op&&r.repl.has(kk(d))));pkInfo.details.forEach(d=>{if(r.drop.has(kk(d)))return;d.op=op;d.src=sid;DAY_DETAILS.push(d);});}}
+   if(pkInfo){const kk=d=>d.d+'|'+d.u+'|'+(+d.h);DAY_DETAILS=DAY_DETAILS.filter(d=>!(opOf(d)===op&&r.repl.has(kk(d))));pkInfo.details.forEach(d=>{if(r.drop.has(kk(d)))return;d.op=op;d.src=sid;DAY_DETAILS.push(d);});}}
   rebuildCombinedData({resetRange:!HIST_DATA.length,preserveFilters:true});
   A+=added;D+=dup;done++;
  }
@@ -6084,7 +6114,7 @@ async function wmsIngest(file,op,a){
  const sid=newSrc(a.nombre,op,'WMS en línea');window.FILES[window.FILES.length-1].hash=a.hash;
  const nr=DAY_DATA.slice(pd);tag(DAY_DATA,pd,op,sid);tag(DAY_DETAILS,pt,op,sid);
  const meta=DAY_META.length>pm?DAY_META[DAY_META.length-1]:null;if(meta){meta.op=op;meta.src=sid;}
- if(nr.length){const r=mergeD(nr,op);const kk=d=>d.d+'|'+d.u;DAY_DETAILS=DAY_DETAILS.filter(d=>!(opOf(d)===op&&d.src!==sid&&r.repl.has(kk(d))));info.details.forEach(d=>{if(r.drop.has(kk(d)))return;d.op=op;d.src=sid;DAY_DETAILS.push(d);});}
+ if(nr.length){const r=mergeD(nr,op);const kk=d=>d.d+'|'+d.u+'|'+(+d.h);DAY_DETAILS=DAY_DETAILS.filter(d=>!(opOf(d)===op&&d.src!==sid&&r.repl.has(kk(d))));info.details.forEach(d=>{if(r.drop.has(kk(d)))return;d.op=op;d.src=sid;DAY_DETAILS.push(d);});}
  return true;}
 window.wmsSync=async function(manual){
  if(wmsBusy)return;wmsBusy=true;
@@ -7088,8 +7118,10 @@ function renderMetas(){
  $$('mtSelBar').style.display=metaMass?'flex':'none';$$('mtSelCount').textContent=MSEL.size+' seleccionado'+(MSEL.size===1?'':'s');$$('mtSelEditBtn').disabled=!MSEL.size;$$('mtSelDelBtn').disabled=!MSEL.size;
  const opt=c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>';
  buildMF(days,L,all);
- $$('mtTable').innerHTML='<tr>'+(metaMass?'<th><input type="checkbox" id="mtSelAll" title="Seleccionar todo"'+(L.length&&L.every(m=>MSEL.has(mk(m)))?' checked':'')+'></th>':'')+'<th class="name">USUARIO</th><th class="name">NOMBRE</th><th>ÁREA</th><th>GRUPO</th>'+days.map((d,i)=>{const n=metaFilt.col[d]?metaFilt.col[d].size:0;return '<th'+(n?' style="background:#ffe1a8"':(d===todayISO()?' style="background:#d7f0df"':''))+'>'+DN[i]+'<br>'+d.slice(8,10)+'/'+d.slice(5,7)+(d===todayISO()?'<br><b style="font-size:10px;color:#1e8a3c">● HOY</b>':'')+'<br><button type="button" class="mf-hb'+(n?' on':'')+'" data-mfc="'+d+'">'+(n?'Categorías ('+n+')':'Categorías ▾')+'</button></th>';}).join('')+'<th></th></tr>'
-  +L.map(m=>'<tr'+rowCls(m)+'>'+(metaMass?'<td><input type="checkbox" class="mt-ck" data-k="'+esc(mk(m))+'"'+(MSEL.has(mk(m))?' checked':'')+'></td>':'')+(metaEditCols?['usuario','nombre','area','grupo'].map(f=>'<td'+(f==='usuario'||f==='nombre'?' class="name"':'')+'><input class="mt-tx" data-k="'+esc(mk(m))+'" data-f="'+f+'"'+(f==='area'?' list="dlArea"':f==='grupo'?' list="dlGrupo"':'')+' value="'+esc(m[f]||'')+'"></td>').join(''):'<td class="name"><b>'+esc(m.usuario||'')+'</b></td><td class="name">'+esc(m.nombre||'')+'</td><td>'+esc(m.area||'')+'</td><td>'+esc(m.grupo||'')+'</td>')
+ let cnt=0;const cn=new Map();L.forEach(m=>{const u=findUser({usuario:m.usuario,dni:m.dni,nombre:m.nombre});if(!u||faltaHoy(u))return;cn.set(mk(m),++cnt);});   // cuenta solo a los que aparecen (filtros) y están en USUARIOS sin falta hoy
+ $$('mtStatus').textContent+=' · Contados: '+cnt+' (sin faltas ni fuera de USUARIOS)';
+ $$('mtTable').innerHTML='<tr><th class="mt-n" title="Contador: respeta los filtros y no cuenta a quien faltó hoy ni a quien no está en USUARIOS">N°<br><b>'+cnt+'</b></th>'+(metaMass?'<th><input type="checkbox" id="mtSelAll" title="Seleccionar todo"'+(L.length&&L.every(m=>MSEL.has(mk(m)))?' checked':'')+'></th>':'')+'<th class="name">USUARIO</th><th class="name">NOMBRE</th><th>ÁREA</th><th>GRUPO</th>'+days.map((d,i)=>{const n=metaFilt.col[d]?metaFilt.col[d].size:0;return '<th'+(n?' style="background:#ffe1a8"':(d===todayISO()?' style="background:#d7f0df"':''))+'>'+DN[i]+'<br>'+d.slice(8,10)+'/'+d.slice(5,7)+(d===todayISO()?'<br><b style="font-size:10px;color:#1e8a3c">● HOY</b>':'')+'<br><button type="button" class="mf-hb'+(n?' on':'')+'" data-mfc="'+d+'">'+(n?'Categorías ('+n+')':'Categorías ▾')+'</button></th>';}).join('')+'<th></th></tr>'
+  +L.map(m=>'<tr'+rowCls(m)+'><td class="mt-n'+(cn.has(mk(m))?'':' x')+'">'+(cn.has(mk(m))?cn.get(mk(m)):'—')+'</td>'+(metaMass?'<td><input type="checkbox" class="mt-ck" data-k="'+esc(mk(m))+'"'+(MSEL.has(mk(m))?' checked':'')+'></td>':'')+(metaEditCols?['usuario','nombre','area','grupo'].map(f=>'<td'+(f==='usuario'||f==='nombre'?' class="name"':'')+'><input class="mt-tx" data-k="'+esc(mk(m))+'" data-f="'+f+'"'+(f==='area'?' list="dlArea"':f==='grupo'?' list="dlGrupo"':'')+' value="'+esc(m[f]||'')+'"></td>').join(''):'<td class="name"><b>'+esc(m.usuario||'')+'</b></td><td class="name">'+esc(m.nombre||'')+'</td><td>'+esc(m.area||'')+'</td><td>'+esc(m.grupo||'')+'</td>')
    +days.map(d=>{const v=metaAt(m,d),c=catAt(m,d),chg=histOf(m).some(e=>e.d===d&&e.d!==FOREVER),st=chg?' style="background:#fbe9c3"':(d===todayISO()?' style="background:#eaf7ee"':'');
      return '<td'+st+'><select class="mt-cat" data-k="'+esc(mk(m))+'" data-d="'+d+'"><option value=""></option>'+cats.map(opt).join('')+(c&&cats.indexOf(c)<0?'<option value="'+esc(c)+'">'+esc(c)+'</option>':'')+'</select></td>';}).join('')
    +'<td style="white-space:nowrap"><button class="btn pw-btn" data-me="'+esc(mk(m))+'" type="button">Editar</button> <button class="btn pw-btn" data-md="'+esc(mk(m))+'" type="button">Eliminar</button></td></tr>').join('');
