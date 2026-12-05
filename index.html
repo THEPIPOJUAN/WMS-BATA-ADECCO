@@ -1515,8 +1515,64 @@ body.v38-tv{--ui:1.25}
 #view-usuarios .mod-actions label,#view-usuarios .mod-actions .pdetsel{font-weight:700}
 </style>
 <style id="mtCntStyle">#mtTable th.mt-n,#mtTable td.mt-n{text-align:center!important;width:48px;min-width:48px;font-weight:800;background:#eef3f8;color:#2d3139}#mtTable th.mt-n b{display:block;font-size:15px;color:#1e8a4c}#mtTable td.mt-n.x{color:#9aa7b4;font-weight:600}</style>
+<style id="gateStyle">
+#loginGate{display:none}
+body.gate-on{overflow:hidden;background:#1f2630}
+body.gate-on>*:not(#loginGate){display:none!important}
+body.gate-on #loginGate{display:flex;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:16px;background:linear-gradient(160deg,#1f2630,#2d3139 60%,#3a1217)}
+#loginGate .lg-box{background:#fff;border-radius:18px;max-width:380px;width:100%;padding:26px 24px;box-shadow:0 20px 60px rgba(0,0,0,.5);font-family:inherit;color:#2d3139}
+#loginGate .lg-logo{font-size:38px;line-height:1}
+#loginGate h2{margin:6px 0 2px;font-size:21px}
+#loginGate p{margin:0 0 14px;color:#5b6b7c;font-size:14px}
+#loginGate label{display:block;font-size:12.5px;font-weight:800;letter-spacing:.3px;color:#3b4d5c;margin:10px 0 4px}
+#loginGate input{width:100%;box-sizing:border-box;padding:11px 12px;border:2px solid #c4ccd5;border-radius:10px;font-size:15px;font-family:inherit}
+#loginGate input:focus{outline:none;border-color:#e31b2a}
+#loginGate button{width:100%;margin-top:16px;padding:12px;border:0;border-radius:12px;background:#e31b2a;color:#fff;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 3px 0 #a91420}
+#loginGate button:disabled{opacity:.6;cursor:wait}
+#loginGate #lgMsg{min-height:20px;margin-top:10px;font-size:13.5px;font-weight:700;color:#b3141e}
+#loginGate .lg-note{margin-top:8px;font-size:12px;color:#7a8896}
+</style>
+<style id="logoutStyle">#logoutBtn{position:fixed;top:8px;right:12px;z-index:9998;border:2px solid #2d3139;background:#fff;color:#2d3139;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}#logoutBtn:hover{background:#2d3139;color:#fff}body.gate-on #logoutBtn{display:none!important}@media print{#logoutBtn{display:none}}</style>
+<style id="admStyle">
+#authBar{position:fixed;top:8px;right:12px;z-index:9998;display:flex;gap:8px;align-items:center}
+body.gate-on #authBar{display:none!important}
+#authBar #logoutBtn{position:static}
+#adminBtn{border:2px solid #1e8a4c;background:#1e8a4c;color:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#adminBtn:hover{background:#166f3c;border-color:#166f3c}
+@media print{#authBar{display:none}}
+#admModal{display:none;position:fixed;inset:0;z-index:99998;background:rgba(20,24,30,.6);align-items:center;justify-content:center;padding:12px}
+#admModal .admbox{background:#fff;border-radius:16px;width:100%;max-width:880px;max-height:92vh;overflow:auto;padding:18px 20px;box-shadow:0 18px 50px rgba(0,0,0,.4);color:#2d3139;font-family:inherit}
+#admModal .admhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#admModal h3{margin:0;font-size:19px}
+#admModal #admClose{border:0;background:#eef1f4;border-radius:10px;width:36px;height:36px;font-size:16px;cursor:pointer}
+#admModal .admnew{background:#f3f6f9;border:1px solid #e1e7ed;border-radius:12px;padding:12px;margin-bottom:10px}
+#admModal .admgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:8px 0 10px}
+#admModal label{display:block;font-size:12px;font-weight:800;color:#3b4d5c}
+#admModal input,#admModal select{width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:2px solid #c4ccd5;border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+#admModal .admpw{display:flex;gap:6px}#admModal .admpw input{margin-top:4px}
+#admModal .admpw button{margin-top:4px;white-space:nowrap}
+#admModal button{cursor:pointer;border-radius:9px;border:2px solid #aeb9c5;background:#fff;color:#2d3139;font-weight:800;font-size:13px;padding:8px 12px;font-family:inherit}
+#admModal button:hover{background:#2d3139;color:#fff;border-color:#2d3139}
+#admModal #admCreate{background:#1e8a4c;border-color:#1e8a4c;color:#fff}
+#admModal #admCreate:hover{background:#166f3c;border-color:#166f3c}
+#admModal #admMsg{min-height:20px;margin:6px 0;font-size:13.5px;font-weight:700;word-break:break-word}
+#admModal #admMsg.ok{color:#146236}#admModal #admMsg.err{color:#b3141e}
+#admModal .admtbl{overflow-x:auto}
+#admModal table{width:100%;border-collapse:collapse;font-size:13.5px}
+#admModal th{background:#f1f5f8;color:#3b4d5c;text-align:left;padding:8px;border-bottom:1px solid #dfe6ec;white-space:nowrap}
+#admModal td{padding:8px;border-bottom:1px solid #eef1f4;vertical-align:middle}
+#admModal td select{width:auto;margin:0;padding:6px 8px}
+#admModal .adm-act{white-space:nowrap}#admModal .adm-act button{margin-right:6px;padding:6px 10px}
+#admModal .adm-act .bad{border-color:#e31b2a;color:#b3141e}#admModal .adm-act .bad:hover{background:#e31b2a;border-color:#e31b2a;color:#fff}
+#admModal .adm-act .good{border-color:#1e8a4c;color:#146236}#admModal .adm-act .good:hover{background:#1e8a4c;border-color:#1e8a4c;color:#fff}
+#admModal .adm-b{border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800}
+#admModal .adm-b.on{background:#d8f5e3;color:#146236}#admModal .adm-b.off{background:#fde0e2;color:#b3141e}
+#admModal .tu{background:#e3effb;color:#1b4a78;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800}
+#admModal .admnote{margin-top:10px;font-size:12px;color:#5b6b7c}
+</style>
 </head>
-<body>
+<body class="gate-on">
+<div id="loginGate" role="dialog" aria-modal="true" aria-labelledby="lgTitle"><div class="lg-box"><div class="lg-logo">📦</div><h2 id="lgTitle">WMS BATA · Acceso</h2><p>Ingresa con tu usuario y contraseña.</p><label for="lgEmail">Usuario</label><input id="lgEmail" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><label for="lgPass">Contraseña</label><input id="lgPass" type="password" autocomplete="current-password"><button id="lgBtn" type="button">Ingresar</button><div id="lgMsg" role="alert"></div><div class="lg-note">¿No tienes usuario o olvidaste tu contraseña? Pídelo al administrador.</div></div></div>
 <div class="wrap">
   <div class="hero">
     <div class="brand">Bata <span>Adecco</span></div>
@@ -5522,37 +5578,139 @@ async function loadProfile(){
   currentProfile=q.data;
   return true;
 }
+let appStarted=false;
+const lgMsg=t=>{const m=$x('lgMsg');if(m)m.textContent=t||'';};
+function showGate(msg){document.body.classList.add('gate-on');lgMsg(msg||'');setTimeout(()=>$x('lgEmail')&&$x('lgEmail').focus(),50);}
 async function init(){
-  // La vista ejecutiva se muestra inmediatamente; no esperar a la conexión de nube.
-  document.body.classList.remove('dashboard-locked');
-  hideAuth();
+  // La página nace bloqueada (clase gate-on en <body>): nada se muestra ni se descarga hasta iniciar sesión.
+  document.body.classList.add('gate-on');
+  if(!cfgReady()){showGate('No se pudo conectar con el servidor. Revisa tu internet y recarga la página.');return;}
+  sb=window.supabase.createClient(CLOUD_CFG.url,CLOUD_CFG.anonKey);
+  sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&appStarted)location.reload();});
+  try{const s=await sb.auth.getSession();
+    if(s.data&&s.data.session){currentUser=s.data.session.user;
+      if(await loadProfile()){await enterApp();return;}
+      await sb.auth.signOut();currentUser=null;currentProfile=null;}
+  }catch(e){}
+  showGate();
+}
+async function enterApp(){
+  document.body.classList.remove('gate-on');
+  if(appStarted){refreshAuth();return;}
+  appStarted=true;
   const uploadPanel=$x('upload'), dashboardPanel=$x('dash');
   if(uploadPanel){uploadPanel.classList.remove('upload-open');uploadPanel.style.display='none';}
   if(dashboardPanel)dashboardPanel.style.display='block';
   if(typeof render==='function')render();
-  // PUBLIC MODE: no login, no password, no user profile check.
-  if(!cfgReady()){
-    setCloud('Nube no configurada');
-    notice('Falta configurar Supabase en config.js.',true);
-    return;
-  }
-  sb=window.supabase.createClient(CLOUD_CFG.url,CLOUD_CFG.anonKey);
-  currentUser=null;
-  currentProfile=null;
   refreshAuth();
   await checkRemote();
   setInterval(checkRemote,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote();});
   await applyCloudIfAvailable();
   // El panel de carga permanece oculto hasta pulsar Gestionar datos.
 }
+const USER_DOMAIN='@wms-bata.local';
+const toEmail=u=>{u=String(u||'').trim().toLowerCase().replace(/\s+/g,'');return u.indexOf('@')>=0?u:u+USER_DOMAIN;};
+async function gateLogin(){
+  if(!sb){lgMsg('Sin conexión con el servidor. Recarga la página.');return;}
+  const email=toEmail($x('lgEmail').value),password=$x('lgPass').value;   // el usuario se convierte internamente al formato que exige Supabase
+  if(!$x('lgEmail').value.trim()||!password){lgMsg('Escribe tu usuario y tu contraseña.');return;}
+  const btn=$x('lgBtn');btn.disabled=true;lgMsg('Validando…');
+  try{
+    const q=await sb.auth.signInWithPassword({email,password});
+    if(q.error){lgMsg(/invalid login|credentials/i.test(q.error.message)?'Usuario o contraseña incorrectos.':'No se pudo ingresar: '+q.error.message);return;}
+    currentUser=q.data.user;
+    if(!(await loadProfile())){await sb.auth.signOut();currentUser=null;currentProfile=null;lgMsg('Tu usuario no tiene autorización para este dashboard. Pídele acceso al administrador.');return;}
+    $x('lgPass').value='';lgMsg('');
+    await enterApp();
+  }catch(e){lgMsg('Error: '+((e&&e.message)||e));}
+  finally{btn.disabled=false;}
+}
+async function logout(){try{if(sb)await sb.auth.signOut();}catch(e){}location.reload();}
+$x('lgBtn')&&$x('lgBtn').addEventListener('click',gateLogin);
+['lgEmail','lgPass'].forEach(id=>$x(id)&&$x(id).addEventListener('keydown',e=>{if(e.key==='Enter')gateLogin();}));
+
+// ===== Panel de administración de accesos (solo rol admin; el servidor lo vuelve a verificar) =====
+const ROLTXT={viewer:'Solo ver',editor:'Editor',admin:'Administrador'};
+const adm=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function admRpc(fn,args){const q=await sb.rpc(fn,args||{});if(q.error)throw new Error(q.error.message||'Error desconocido');return q.data;}
+function admGenPass(){const w=['Rio','Luna','Sol','Cafe','Tigre','Monte','Nube','Pino','Mar','Roca','Fuego','Viento'],r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;};return w[r(12)]+'-'+w[r(12)]+'-'+(1000+r(9000))+'-'+w[r(12)];}
+function admMsg(t,ok){const m=$x('admMsg');if(!m)return;m.textContent=t||'';m.className=ok?'ok':'err';}
+let admUsers=[];
+async function admLoad(){
+  try{admUsers=await admRpc('admin_list_users');}catch(e){admMsg('No se pudo cargar la lista: '+e.message,false);return;}
+  const me=currentUser&&currentUser.id;
+  $x('admBody').innerHTML=admUsers.map(u=>'<tr data-id="'+adm(u.id)+'" data-u="'+adm(u.usuario)+'"><td><b>'+adm(u.usuario)+'</b>'+(u.id===me?' <span class="tu">tú</span>':'')+'</td><td>'+adm(u.full_name||'')+'</td>'
+    +'<td><select class="admrole" data-prev="'+adm(u.role)+'">'+['viewer','editor','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+ROLTXT[r]+'</option>').join('')+'</select></td>'
+    +'<td><span class="adm-b '+(u.active?'on':'off')+'">'+(u.active?'Activo':'Desactivado')+'</span></td>'
+    +'<td>'+(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-PE',{dateStyle:'short',timeStyle:'short'}):'Nunca')+'</td>'
+    +'<td class="adm-act"><button type="button" data-a="pw">🔑 Contraseña</button><button type="button" data-a="act" class="'+(u.active?'bad':'good')+'">'+(u.active?'⛔ Desactivar':'✅ Activar')+'</button></td></tr>').join('')||'<tr><td colspan="6">Sin usuarios</td></tr>';
+}
+function openAdmin(){
+  if(!$x('admModal')){
+    const m=document.createElement('div');m.id='admModal';
+    m.innerHTML='<div class="admbox" role="dialog" aria-modal="true"><div class="admhead"><h3>👥 Accesos al dashboard</h3><button type="button" id="admClose" aria-label="Cerrar">✕</button></div>'
+     +'<div class="admnew"><b>Crear usuario nuevo</b><div class="admgrid"><label>Usuario<input id="admU" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej. jperez"></label>'
+     +'<label>Nombre completo<input id="admN" type="text" autocomplete="off" placeholder="ej. Juan Pérez"></label>'
+     +'<label>Rol<select id="admR"><option value="viewer">Solo ver</option><option value="editor" selected>Editor</option><option value="admin">Administrador</option></select></label>'
+     +'<label>Contraseña<span class="admpw"><input id="admP" type="text" autocomplete="off" placeholder="mínimo 8 caracteres"><button type="button" id="admGen">🎲 Generar</button></span></label></div>'
+     +'<button type="button" id="admCreate">➕ Crear usuario</button></div>'
+     +'<div id="admMsg" class="ok"></div>'
+     +'<div class="admtbl"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody id="admBody"></tbody></table></div>'
+     +'<div class="admnote">Solo ver: consulta · Editor: también sube datos · Administrador: también gestiona accesos. Al cambiar una contraseña o desactivar a alguien se cierran sus sesiones abiertas.</div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',async e=>{
+      if(e.target===m||e.target.id==='admClose'){admClose();return;}
+      if(e.target.id==='admGen'){$x('admP').value=admGenPass();return;}
+      if(e.target.id==='admCreate'){
+        const u=$x('admU').value.trim().toLowerCase(),n=$x('admN').value.trim(),r=$x('admR').value,c=$x('admP').value;
+        if(!u||!n||!c){admMsg('Completa usuario, nombre y contraseña.',false);return;}
+        if(c.length<8){admMsg('La contraseña debe tener al menos 8 caracteres.',false);return;}
+        e.target.disabled=true;
+        try{await admRpc('admin_create_user',{p_usuario:u,p_nombre:n,p_rol:r,p_clave:c});admMsg('✅ Usuario creado → usuario: '+u+' · contraseña: '+c+'   (entrégasela por un medio seguro)',true);$x('admU').value='';$x('admN').value='';$x('admP').value='';await admLoad();}
+        catch(err){admMsg('❌ '+err.message,false);}finally{e.target.disabled=false;}
+        return;}
+      const btn=e.target.closest('button[data-a]');if(!btn)return;
+      const tr=btn.closest('tr'),id=tr.dataset.id,name=tr.dataset.u,usr=admUsers.find(x=>x.id===id);
+      try{
+        if(btn.dataset.a==='pw'){
+          const v=window.prompt('Nueva contraseña para "'+name+'" (mínimo 8 caracteres).\nPuedes usar la sugerida o escribir otra:',admGenPass());
+          if(v===null)return; if(v.length<8){admMsg('La contraseña debe tener al menos 8 caracteres.',false);return;}
+          await admRpc('admin_set_password',{p_id:id,p_clave:v});admMsg('✅ Contraseña de '+name+' cambiada → '+v+'   (entrégasela por un medio seguro; se cerraron sus sesiones abiertas)',true);
+        }else if(btn.dataset.a==='act'){
+          const to=!(usr&&usr.active);
+          if(!window.confirm((to?'¿Activar':'¿Desactivar')+' a "'+name+'"?'+(to?'':'\nYa no podrá ingresar y se cerrarán sus sesiones.')))return;
+          await admRpc('admin_set_active',{p_id:id,p_active:to});admMsg('✅ '+name+(to?' activado.':' desactivado.'),true);
+        }
+        await admLoad();
+      }catch(err){admMsg('❌ '+err.message,false);}
+    });
+    m.addEventListener('change',async e=>{
+      const sel=e.target.closest('select.admrole');if(!sel)return;
+      const tr=sel.closest('tr'),id=tr.dataset.id,name=tr.dataset.u;
+      if(!window.confirm('¿Cambiar el rol de "'+name+'" a "'+ROLTXT[sel.value]+'"?')){sel.value=sel.dataset.prev;return;}
+      try{await admRpc('admin_set_role',{p_id:id,p_rol:sel.value});admMsg('✅ Rol de '+name+' cambiado a '+ROLTXT[sel.value]+'.',true);}
+      catch(err){admMsg('❌ '+err.message,false);sel.value=sel.dataset.prev;return;}
+      await admLoad();
+    });
+  }
+  $x('admModal').style.display='flex';admMsg('',true);admLoad();
+}
+function admClose(){const m=$x('admModal');if(m)m.style.display='none';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=$x('admModal');if(m&&m.style.display==='flex'){e.stopPropagation();admClose();}}},true);
 
 function refreshAuth(){
   const b=$x('cloudLoginBtn'),s=$x('cloudSaveBtn'),r=$x('cloudRoleText');
   if(b)b.style.display='none';
   if(s){s.disabled=true;s.style.display='none';}
-  if(r)r.textContent='';
+  if(r)r.textContent=currentProfile?(' · '+(currentProfile.full_name||'')+' ('+currentProfile.role+')'):'';
   setUploadGate(uploadAuthorized);
-  setCloud('Dashboard público · datos online', 'ok');
+  setCloud('Dashboard protegido · sesión iniciada','ok');
+  let bar=$x('authBar');if(!bar){bar=document.createElement('div');bar.id='authBar';document.body.appendChild(bar);}
+  if(!$x('logoutBtn')){const x=document.createElement('button');x.id='logoutBtn';x.type='button';x.addEventListener('click',logout);bar.appendChild(x);}
+  {const x=$x('logoutBtn');if(x)x.textContent='🚪 Salir'+(currentProfile&&currentProfile.full_name?' · '+currentProfile.full_name:'');}
+  const isAdm=!!(currentProfile&&currentProfile.role==='admin');
+  if(isAdm&&!$x('adminBtn')){const x=document.createElement('button');x.id='adminBtn';x.type='button';x.textContent='👥 Accesos';x.addEventListener('click',openAdmin);bar.insertBefore(x,bar.firstChild);}
+  if(!isAdm&&$x('adminBtn'))$x('adminBtn').remove();
 }
 
 async function login(){
