@@ -890,14 +890,14 @@ table.heatmap th.name{background:#f0f4f7;z-index:3}
     // Meta = meta por hora × horas trabajadas del día (tope: jornada de 7.5 h; sábado media jornada). Sin dato de horas se usa la jornada completa.
     const JORNADA = 7.5, hIdx = horasIndex(tx);
     gen.users.forEach(u => {
-      let met = 0, hrs = 0; u.metaBy = {}; u.metaAuto = {};
+      let met = 0, hrs = 0; u.metaBy = {}; u.metaAuto = {}; u.hrsBy = {};
       days.forEach(d => {
         let auto = 0;
         if ((u.by[d] || 0) >= CFG.minDiaUnidades) {
           const mi = (typeof window.metaIndividual === 'function') ? window.metaIndividual(u.usuario, d) : null;   // meta por hora vigente ese día
           const rate = (mi === 0) ? 0 : (mi || (metaDia / JORNADA));   // categoría con meta 0: no genera meta
           const f = CFG.factorDia[dowOf(d)], cap = JORNADA * (f == null ? 1 : f), mn = hIdx.get(d + '|' + u.usuario), h = mn ? Math.min(mn / 60, cap) : cap;
-          hrs += h; auto = rate * h;
+          hrs += h; auto = rate * h; u.hrsBy[d] = h;
         }
         u.metaAuto[d] = auto;
         const ov = typeof window.metaDiaOverride === 'function' ? window.metaDiaOverride(tx, u.usuario, d) : null;   // ajuste manual de ese día / usuario
@@ -7707,6 +7707,7 @@ body.tv .tvbar:hover{opacity:1}
 <h3 style="margin:22px 0 8px">Producción Picking vs Packing (sin insumos)</h3><div id="pr-body">
 <div class="kpis" id="pr-k"></div><div class="card"><h3>Lectura ejecutiva</h3><ul class="lect" id="pr-l"></ul></div>
 <div class="grid"><div class="card"><h3>Unidades por día</h3><div class="leg"><span><i style="background:var(--g)"></i>Picking</span><span><i style="background:var(--red)"></i>Packing</span></div><div id="pr-c"></div></div><div class="card"><h3>Participación de la semana</h3><div id="pr-d"></div></div></div>
+<div class="grid" style="grid-template-columns:1fr"><div class="card"><h3>Calzado vs Accesorio por día</h3><div id="pr-c2"></div></div><div class="card"><h3>Soli Pack vs Pre Pack por día</h3><div id="pr-c3"></div></div></div>
 <div class="grid"><div class="card"><h3>Top 3 Picking</h3><div id="pr-t3-PICKING"></div></div><div class="card"><h3>Top 3 Packing</h3><div id="pr-t3-PACKING"></div></div></div>
 <div class="card" style="margin-top:12px"><h3>Comparativo por día</h3><div class="tw"><table id="pr-t"></table></div></div>
 </div></section>
@@ -7714,7 +7715,7 @@ body.tv .tvbar:hover{opacity:1}
 <section id="sec-asist"><div class="sec"><h2>1 · Asistencia semanal · Picking &amp; Packing</h2></div><div id="as-body">
 <div id="as-w"></div><div class="kpis" id="as-k"></div>
 <div class="card"><h3>Lectura ejecutiva</h3><ul class="lect" id="as-l"></ul></div>
-<div class="grid"><div class="card"><h3>% de asistencia por día</h3><div id="as-c"></div></div><div class="card"><h3>Personas con 3 o más faltas</h3><div id="as-r"></div></div></div>
+<div class="grid"><div class="card"><h3>% de asistencia por día</h3><div id="as-c"></div></div><div class="card"><h3>Día con más faltas</h3><div id="as-r"></div></div></div>
 <div class="card"><h3>Detalle de asistencia</h3><div class="chips"><input class="inp" id="as-q" placeholder="Buscar nombre o DNI…"></div><div class="chips" id="as-f"></div><div class="sc"><table id="as-t"></table></div><div class="foot"><span>A Asistió · T Tardanza · F Faltó · D Descanso · DM Descanso médico · V Vacaciones · L Licencia</span></div></div>
 </div></section>
 
@@ -7743,15 +7744,15 @@ body.tv .tvbar:hover{opacity:1}
 
 <section id="sec-pick"><div class="sec"><h2>6 · Reporte de Picking</h2></div><div id="pk-body">
 <div class="kpis" id="pk-k"></div>
+<div class="card" style="margin-bottom:12px"><h3>Resumen de producción (sin insumos)</h3><div class="tw"><table id="pk-s"></table></div></div>
 <div class="grid"><div class="card"><h3>Producción diaria por categoría</h3><div id="pk-c1"></div></div><div class="card"><h3>Producción diaria SOLI PACK / PRE PACK</h3><div id="pk-c2"></div></div></div>
-<div class="card" style="margin-top:12px"><h3>Resumen de producción (sin insumos)</h3><div class="tw"><table id="pk-s"></table></div></div>
 <div class="card"><h3 id="pk-tt"></h3><div class="chips" id="pk-flt"></div><div class="chips"><input class="inp" id="pk-q" placeholder="Buscar por nombre o usuario…"></div><div class="sc"><table id="pk-t"></table></div></div>
 </div></section>
 
 <section id="sec-pack"><div class="sec"><h2>7 · Reporte de Packing</h2></div><div id="pa-body">
 <div class="kpis" id="pa-k"></div>
+<div class="card" style="margin-bottom:12px"><h3>Resumen de producción (sin insumos)</h3><div class="tw"><table id="pa-s"></table></div></div>
 <div class="grid"><div class="card"><h3>Producción diaria por categoría</h3><div id="pa-c1"></div></div><div class="card"><h3>Producción diaria SOLI PACK / PRE PACK</h3><div id="pa-c2"></div></div></div>
-<div class="card" style="margin-top:12px"><h3>Resumen de producción (sin insumos)</h3><div class="tw"><table id="pa-s"></table></div></div>
 <div class="card"><h3 id="pa-tt"></h3><div class="chips" id="pa-flt"></div><div class="chips"><input class="inp" id="pa-q" placeholder="Buscar por nombre o usuario…"></div><div class="sc"><table id="pa-t"></table></div></div>
 </div></section>
 <section id="sec-fin"><div id="fin-body"></div></section>
@@ -7768,11 +7769,16 @@ function nice(mx){const s=Math.pow(10,Math.floor(Math.log10(Math.max(mx,1))));re
 function grid(g,Lm,Tm,pw,ph,top,W){for(let i=0;i<=4;i++){const y=Tm+ph-ph*i/4;g.s+='<line class="gl" x1="'+Lm+'" x2="'+(W-10)+'" y1="'+y+'" y2="'+y+'"/><text class="t2" x="'+(Lm-6)+'" y="'+(y+5)+'" font-size="13" text-anchor="end">'+fm(top*i/4)+'</text>';}}
 // barras agrupadas o apiladas. series:[{n,v:[]}]
 function bars(el,labels,series,o){o=o||{};if(!labels.length){none(el,'Sin datos.');return;}
- const W=Math.max(620,labels.length*(o.stack?70:96)+90),H=o.h||320,Lm=64,Tm=26,Bm=o.bm||44,pw=W-Lm-10,ph=H-Tm-Bm,tot=labels.map((_,i)=>series.reduce((a,x)=>a+(x.v[i]||0),0));
+ const n=series.length,gw=o.stack?70:(n>2?112:96),W=Math.max(620,labels.length*gw+90),H=o.h||320,Lm=64,Bm=o.bm||44,pw=W-Lm-10,fs=n>2?11:13,bwG=Math.min(34,pw/labels.length*.7/n),txt=(v,i,k)=>String(o.lab?o.lab(v,i,k):fm(v));
+ let maxLen=0;if(!o.stack)series.forEach((x,k)=>labels.forEach((_,i)=>{maxLen=Math.max(maxLen,txt(x.v[i]||0,i,k).length);}));
+ const rot=!o.stack&&n>=2&&maxLen*fs*.6>bwG*1.02,Tm=rot?Math.min(110,Math.ceil(maxLen*fs*.6)+16):26,ph=H-Tm-Bm,tot=labels.map((_,i)=>series.reduce((a,x)=>a+(x.v[i]||0),0));
  const top=nice(o.stack?Math.max(...tot):Math.max(...series.flatMap(x=>x.v)));const g={s:''};grid(g,Lm,Tm,pw,ph,top,W);
  labels.forEach((lb,i)=>{const cx=Lm+pw*(i+.5)/labels.length,op=o.sel&&o.sel!==lb?.3:1;g.s+='<g opacity="'+op+'" '+(o.pick?'data-pick="'+esc(lb)+'" style="cursor:pointer"':'')+'>';
   if(o.stack){const bw=Math.min(64,pw/labels.length*.62);let y=Tm+ph;series.forEach((x,k)=>{const v=x.v[i]||0;if(v>0){const h=ph*v/top;y-=h;g.s+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+h+'" style="fill:'+(x.c||COL[k%8])+'"><title>'+esc(lb+' · '+x.n+': '+fm(v))+'</title></rect>'+(h>18?'<text x="'+cx+'" y="'+(y+h/2+5)+'" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">'+fm(v)+'</text>':'');}});g.s+='<text class="t1" x="'+cx+'" y="'+(y-7)+'" font-size="14" font-weight="700" text-anchor="middle">'+fm(tot[i])+'</text>';}
-  else{const n=series.length,bw=Math.min(34,pw/labels.length*.7/n);series.forEach((x,k)=>{const v=x.v[i]||0,h=ph*v/top,bx=cx-n*bw/2+k*bw+1;g.s+='<rect x="'+bx+'" y="'+(Tm+ph-h)+'" width="'+(bw-2)+'" height="'+h+'" rx="3" style="fill:'+(x.c||COL[k%8])+'"><title>'+esc(lb+' · '+x.n+': '+fm(v))+'</title></rect><text class="t1" x="'+(bx+bw/2-1)+'" y="'+(Tm+ph-h-6)+'" font-size="'+(n>2?11:13)+'" font-weight="700" text-anchor="middle">'+(o.lab?o.lab(v,i,k):fm(v))+'</text>';});}
+  else{const bw=Math.min(34,pw/labels.length*.7/n);series.forEach((x,k)=>{const v=x.v[i]||0,h=ph*v/top,bx=cx-n*bw/2+k*bw+1,ty=Tm+ph-h,t=txt(v,i,k);
+    g.s+='<rect x="'+bx+'" y="'+ty+'" width="'+(bw-2)+'" height="'+h+'" rx="3" style="fill:'+(x.c||COL[k%8])+'"><title>'+esc(lb+' · '+x.n+': '+fm(v))+'</title></rect>';
+    if(rot){if(v>0){const tx=bx+bw/2-1+fs*.35;g.s+='<text class="t1" x="'+tx+'" y="'+(ty-5)+'" transform="rotate(-90 '+tx+' '+(ty-5)+')" font-size="'+fs+'" font-weight="700" text-anchor="start">'+t+'</text>';}}
+    else g.s+='<text class="t1" x="'+(bx+bw/2-1)+'" y="'+(ty-6)+'" font-size="'+fs+'" font-weight="700" text-anchor="middle">'+t+'</text>';});}
   g.s+='<text class="t2" x="'+cx+'" y="'+(H-14)+'" font-size="14" text-anchor="middle">'+esc(lb)+'</text></g>';});
  $(el).innerHTML=sv(W,H,g.s);}
 function hbars(el,items,o){o=o||{};if(!items.length){none(el,'Sin datos.');return;}const W=640,rh=o.rh||34,H=items.length*rh+10,Lm=o.lm||170,mx=Math.max(1,...items.map(x=>x.v)),tw=W-Lm-(o.rm||90);let g='';
@@ -7798,14 +7804,15 @@ function secAsis(){const A=R.asis;if(!A||!A.rows.length){none('as-body','Sin asi
  rows.forEach(r=>r.d.slice(0,nd).forEach(v=>{if(v==='D'||v==='DM')d++;}));
  const H=A.header||{},P=H.personal||rows.length,AS_=H.asist||a,FA=H.faltas||f,PCT=H.pct?(+String(H.pct).replace(',','.'))/100:(a+f?a/(a+f):0);
  $('as-k').innerHTML=KP([['Personal',fm(P)],['Asistencias',fm(AS_)],['Faltas',fm(FA),FA?'rd':'ok'],['% asistencia semana',pc(PCT),cl(PCT,.95,.9)],['Descansos / DM',fm(d)]]);
- const best=pd.slice().sort((x,y)=>y.p-x.p),f3=rows.map(r=>({n:r.name,c:r.d.slice(0,nd).filter(v=>v==='F').length})).filter(x=>x.c>=3).sort((x,y)=>y.c-x.c);
+ const best=pd.slice().sort((x,y)=>y.p-x.p),mxf=Math.max(0,...pd.map(x=>x.f)),topD=pd.filter(x=>mxf>0&&x.f===mxf);
  const L=['Asistencia de la semana: '+pc(PCT)+' ('+fm(AS_)+' asistencias y '+fm(FA)+' faltas, '+fm(P)+' personas).'];
  if(pd.length>1)L.push('Mejor día: '+best[0].l+' con '+pc(best[0].p)+'. Día más bajo: '+best[best.length-1].l+' con '+pc(best[best.length-1].p)+' ('+best[best.length-1].f+' faltas).');
- L.push(f3.length?fm(f3.length)+' persona'+(f3.length>1?'s':'')+' con 3 o más faltas en la semana.':'Nadie con 3 o más faltas en la semana.');
+ L.push(topD.length?'Día con más faltas: '+topD.map(x=>x.l).join(' y ')+' con '+mxf+' falta'+(mxf===1?'':'s')+(topD.length>1?' cada uno':'')+' ('+pc(P?mxf/P:0)+' del personal).':'Sin faltas en la semana.');
  $('as-l').innerHTML=LI(L);
  $('as-w').innerHTML=(H.personal&&rows.length<H.personal)?'<div class="warn">Se leyeron '+rows.length+' de '+H.personal+' personas del PDF. Los totales de arriba son los del encabezado del PDF.</div>':'';
  bars('as-c',pd.map(x=>x.l),[{n:'% asistencia',v:pd.map(x=>Math.round(x.p*1000)/10),c:'var(--red)'}],{sel:DYS.i!=null?A.days[DYS.i]:null,lab:v=>String(v).replace('.',',')+'%'});
- hbars('as-r',f3.slice(0,12).map(x=>({l:x.n,v:x.c,t:x.c+' faltas',c:'var(--red)'})),{one:1,lm:260,cut:36});if(!f3.length)none('as-r','Sin personas con 3 o más faltas.');
+ if(!topD.length)none('as-r','Sin faltas en la semana.');else{hbars('as-r',pd.map(x=>({l:x.l,v:x.f,t:x.f+' falta'+(x.f===1?'':'s'),c:x.f===mxf?'var(--red)':'var(--g)'})),{lm:120,cut:16});
+  $('as-r').insertAdjacentHTML('beforeend',topD.map(td=>{const k=pd.indexOf(td),nm=rows.filter(r=>r.d[k]==='F').map(r=>r.name);return '<div class="txblock"><b>'+esc(td.l)+' · '+td.f+' falta'+(td.f===1?'':'s')+'</b><br>'+nm.map(x=>'<span class="fchip">'+esc(x)+'</span>').join('')+'</div>';}).join(''));}
  const draw=()=>{const q=AS.q.toUpperCase(),L2=rows.filter(r=>(!q||(r.name+' '+r.dni).toUpperCase().includes(q))&&(AS.f==='all'||(AS.f==='f'&&r.d.slice(0,nd).includes('F'))||(AS.f==='o'&&r.obs)));
   $('as-t').innerHTML='<tr><th class="l">N°</th><th class="l">Nombre</th><th>DNI</th>'+A.days.slice(0,nd).map(x=>'<th>'+x+'</th>').join('')+'<th class="l">Observaciones</th></tr>'+L2.map(r=>'<tr><td class="l">'+r.n+'</td><td class="l"><b>'+esc(r.name)+'</b></td><td>'+esc(r.dni)+'</td>'+r.d.slice(0,nd).map(v=>'<td>'+stCell(v)+'</td>').join('')+'<td class="obs">'+esc(r.obs)+'</td></tr>').join('')+'<tr class="tot"><td></td><td class="l">% asistencia del día</td><td></td>'+pd.map(x=>'<td>'+Math.round(x.p*100)+'%</td>').join('')+'<td></td></tr>';
   chips('as-f','Mostrar',[{k:'all',l:'Todos'},{k:'f',l:'Con faltas'},{k:'o',l:'Con observaciones'}],AS.f,k=>{AS.f=k;draw();});};
@@ -7840,28 +7847,45 @@ function secAten(){const A=R.aten;if(!A||!A.rows.length){none('at-body','Sin arc
   let h2='<tr><th>Día</th><th>Categoría</th>'+H1+'</tr>';let di=0;DAYS.filter(d=>!AT.day||d===AT.day).forEach(d=>{let first=1;CATS.filter(c=>AT.cats.has(c)).forEach(c=>{const rr=R0.filter(r=>r.d===d&&r.c===c);if(rr.length){h2+=T({...sum(rr),d}).replace('<td>'+dl(d)+'</td>','<td><b>'+dl(d)+'</b></td><td>'+dl(c)+'</td>').replace('<tr>','<tr class="dg'+(di%2)+(first?' dstart':'')+'">');first=0;}});if(!first)di++;});$('at-t2').innerHTML=h2;};
  draw();document.addEventListener('click',e=>{const b=e.target.closest('#at-c1 [data-pick],#at-c2 [data-pick]');if(b){const d=DAYS.find(x=>dl(x)===b.dataset.pick);AT.day=AT.day===d?null:d;draw();}});}
 // ================= 3 · PICKING vs PACKING =================
+const smA=a=>(a||[]).reduce((s,x)=>s+(+x||0),0),nrmN=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^\s*\d+\s*[.)\-]?\s+/,'').replace(/\s+/g,' ').trim();
+// operarios con ≥ 70% de las horas esperadas (7,5 h por día; sábado y domingo media jornada): en la semana y por día
+function opsInfo(tx){const X=R.reps&&R.reps[tx];if(!X)return null;const jd=X.datesISO||[],ef=i=>{const w=jd[i]?new Date(jd[i]+'T00:00:00Z').getUTCDay():1;return 7.5*((w===6||w===0)?0.5:1);},US=X.tables[0].users,exp=u=>(u.by||[]).reduce((s,v,i)=>s+(+v>0?ef(i):0),0);
+ return {wk:US.filter(u=>smA(u.by)>0&&exp(u)>0&&(+u.hrs||0)>=0.7*exp(u)).length,day:jd.map((_,i)=>US.filter(u=>(+((u.by||[])[i])||0)>0&&(+((u.hb||[])[i])||0)>=0.7*ef(i)).length)};}
+// % de asistencia de una persona (lun-sáb; el domingo no cuenta). Se busca por DNI y, si no, por nombre.
+function asisOf(X,usuario){const A=R.asis;if(!A||!A.rows||!A.rows.length)return null;const nd=Math.min(6,A.days.length),k=String(usuario||'').toLowerCase(),dni=String(((X&&X.dnis)||{})[k]||'').trim(),nm=nrmN(((X&&X.names)||{})[k]||'');
+ const r=A.rows.find(r=>(dni&&String(r.dni||'').trim()===dni)||(nm&&nrmN(r.name)===nm));if(!r)return null;let a=0,f=0;r.d.slice(0,nd).forEach(v=>{if(v==='A'||v==='T'||v==='TD')a++;else if(v==='F')f++;});return {p:a+f?a/(a+f):null,a,t:a+f};}
+function top3Card(tx){const P=(R.prod||{})[tx],X=R.reps&&R.reps[tx];if(!P||!P.top||!P.top.length)return '<div class="empty">Sin datos.</div>';const gm=new Map((X?X.tables[0].users:[]).map(u=>[u.u,u]));
+ return '<div class="top3">'+P.top.map((t,i)=>{const g=gm.get(t.u)||{},m=smA(g.metaBy)||g.meta||0,cs=X?catSplit(X,t.u,null):{CALZ:0,ACC:0},as=asisOf(X,t.u),nm=((X&&X.names)||{})[String(t.u).toLowerCase()]||'';
+  const rw=(MT?[['% meta',m?pc(t.v/m):'-']]:[]).concat([['Calzado',fm(cs.CALZ)],['Accesorio',fm(cs.ACC)],['% asistencia',as?(as.p==null?'-':pc(as.p)+' ('+as.a+'/'+as.t+')'):'s/d']]);
+  return '<div><small>Top '+(i+1)+'</small><b>'+fm(t.v)+'</b>'+esc(t.u)+(nm?'<small>'+esc(nm)+'</small>':'')+subCat(rw)+'</div>';}).join('')+'</div>';}
 function secProd(){const P=R.prod||{},a=P.PICKING,b=P.PACKING;if(!a&&!b){none('pr-body','Sin datos de producción para esta semana.');$('pr-body').style.display='block';return;}
- const days=(a||b).days,ta=a?a.total:0,tb=b?b.total:0;
- $('pr-k').innerHTML=KP([['Picking · unidades',fm(ta)],['Packing · unidades',fm(tb)],['Operarios Picking',fm(a?a.users:0)],['Operarios Packing',fm(b?b.users:0)],['Prom. por operario (Picking / Packing)',fm(a&&a.users?ta/a.users:0)+' / '+fm(b&&b.users?tb/b.users:0)]]);
+ const days=(a||b).days,ta=a?a.total:0,tb=b?b.total:0,oa=opsInfo('PICKING'),ob=opsInfo('PACKING'),q=o=>o?subCat([['≥ 70% de horas',fm(o.wk)]]):'';
+ $('pr-k').innerHTML=KP([['Picking · unidades',fm(ta)],['Packing · unidades',fm(tb)],['Operarios Picking',fm(a?a.users:0),'',0,q(oa)],['Operarios Packing',fm(b?b.users:0),'',0,q(ob)],['Prom. por operario (Picking / Packing)',fm(a&&a.users?ta/a.users:0)+' / '+fm(b&&b.users?tb/b.users:0)]]);
  const L=[];[['Picking',a],['Packing',b]].forEach(([n,x])=>{if(x&&x.total){L.push(n+': '+fm(x.total)+' unidades (sin insumos). Mejor día: '+x.best.l+' con '+fm(x.best.v)+'. Día más bajo: '+x.low.l+' con '+fm(x.low.v)+'.');if(x.top[0])L.push('Top 1 '+n+': '+x.top[0].u+' con '+fm(x.top[0].v)+' unidades.');}});$('pr-l').innerHTML=LI(L);
- bars('pr-c',days,[{n:'Picking',v:a?a.dayTot:[],c:'var(--g)'},{n:'Packing',v:b?b.dayTot:[],c:'var(--red)'}],{sel:DYS.i!=null?days[DYS.i]:null});
+ const sel=DYS.i!=null?days[DYS.i]:null;
+ bars('pr-c',days,[{n:'Picking',v:a?a.dayTot:[],c:'var(--g)'},{n:'Packing',v:b?b.dayTot:[],c:'var(--red)'}],{sel});
  donut('pr-d',[{l:'Picking',v:ta,c:'var(--g)'},{l:'Packing',v:tb,c:'var(--red)'}],'unidades');
- ['PICKING','PACKING'].forEach(tx=>{const x=P[tx];$('pr-t3-'+tx).innerHTML=x&&x.top.length?'<div class="top3">'+x.top.map((u,i)=>'<div><small>Top '+(i+1)+'</small><b>'+fm(u.v)+'</b>'+esc(u.u)+'</div>').join('')+'</div>':'<div class="empty">Sin datos.</div>';});
- $('pr-t').innerHTML='<tr><th>Día</th><th>Picking</th><th>Packing</th><th>Diferencia</th></tr>'+days.map((d,i)=>{const p=a?a.dayTot[i]:0,k=b?b.dayTot[i]:0;return '<tr><td>'+d+'</td><td>'+fm(p)+'</td><td>'+fm(k)+'</td><td>'+fm(p-k)+'</td></tr>';}).join('')+'<tr class="tot"><td>Total</td><td>'+fm(ta)+'</td><td>'+fm(tb)+'</td><td>'+fm(ta-tb)+'</td></tr>';}
+ // barras independientes: Calzado vs Accesorio y Soli Pack vs Pre Pack (sin insumos), por día y por operación
+ const byLab=(tx,f)=>{const X=R.reps&&R.reps[tx],m={};if(X)(X.det||[]).forEach(r=>{if((r.c==='CALZ'||r.c==='ACC')&&f(r)){const l=X.days[r.i];m[l]=(m[l]||0)+r.n;}});return days.map(l=>m[l]||0);};
+ const mk=(el,defs)=>{const S=defs.filter(d=>d.v.some(x=>x>0));if(!S.length){none(el,'Sin datos.');return;}bars(el,days,S,{sel});$(el).insertAdjacentHTML('afterbegin','<div class="leg">'+S.map(d=>'<span><i style="background:'+d.c+'"></i>'+d.n+'</span>').join('')+'</div>');};
+ mk('pr-c2',[{n:'Picking · Calzado',v:byLab('PICKING',r=>r.c==='CALZ'),c:'var(--g)'},{n:'Picking · Accesorio',v:byLab('PICKING',r=>r.c==='ACC'),c:'#6b8fb5'},{n:'Packing · Calzado',v:byLab('PACKING',r=>r.c==='CALZ'),c:'var(--red)'},{n:'Packing · Accesorio',v:byLab('PACKING',r=>r.c==='ACC'),c:'var(--amb)'}]);
+ mk('pr-c3',[{n:'Picking · Soli Pack',v:byLab('PICKING',r=>r.b==='SOLI PACK'),c:'var(--g)'},{n:'Picking · Pre Pack',v:byLab('PICKING',r=>r.b==='PRE PACK'),c:'#6b8fb5'},{n:'Packing · Soli Pack',v:byLab('PACKING',r=>r.b==='SOLI PACK'),c:'var(--red)'},{n:'Packing · Pre Pack',v:byLab('PACKING',r=>r.b==='PRE PACK'),c:'var(--amb)'}]);
+ ['PICKING','PACKING'].forEach(tx=>{$('pr-t3-'+tx).innerHTML=top3Card(tx);});
+ $('pr-t').innerHTML='<tr><th>Día</th><th>Picking</th><th>Packing</th><th>Diferencia</th><th>Operarios Picking<br>(≥ 70% de horas)</th><th>Operarios Packing<br>(≥ 70% de horas)</th></tr>'+days.map((d,i)=>{const p=a?a.dayTot[i]:0,k=b?b.dayTot[i]:0;return '<tr><td>'+d+'</td><td>'+fm(p)+'</td><td>'+fm(k)+'</td><td>'+fm(p-k)+'</td><td>'+(oa?fm(oa.day[i]||0):'-')+'</td><td>'+(ob?fm(ob.day[i]||0):'-')+'</td></tr>';}).join('')+'<tr class="tot"><td>Total</td><td>'+fm(ta)+'</td><td>'+fm(tb)+'</td><td>'+fm(ta-tb)+'</td><td>'+(oa?fm(oa.wk):'-')+'</td><td>'+(ob?fm(ob.wk):'-')+'</td></tr>';}
 // ================= 4 y 5 · MARCAS / CATEGORÍAS / COLECCIÓN (Picking y Packing por separado) =================
 const AT2={show:new Set(['PICKING','PACKING']),cat:new Set(['CALZADO','ACCESORIO'])},TXN={PICKING:'Picking',PACKING:'Packing'},VD=new Set();
 function attrRows(tx){return(R.attr&&R.attr.rows||[]).filter(r=>AT2.cat.has(r.c)).map(r=>({m:r.m,c:r.c,g:r.g,co:r.co,cr:r.cr,v:tx==='PICKING'?r.P:r.K})).filter(r=>r.v>0);}
 function agg(rows,key){const m=new Map();rows.forEach(r=>{const k=r[key]||'SIN DATO';let o=m.get(k);if(!o){o={k,CALZADO:0,ACCESORIO:0,v:0};m.set(k,o);}o[r.c]+=r.v;o.v+=r.v;});return[...m.values()].sort((a,b)=>b.v-a.v);}
 // barras horizontales apiladas: cada nombre tiene su propia fila, así nunca se tapan entre sí
 function hpres(el,items){if(!items.length){none(el,'Sin datos.');return;}
- const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=230,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>Math.max(x.pr,x.v)));let g='';
+ const W=980,rh=31,H=items.length*rh+34,Lm=250,Rm=380,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>Math.max(x.pr,x.v)));let g='';
  g+='<rect x="0" y="6" width="12" height="12" rx="3" style="fill:var(--ln)" opacity=".9"/><text class="t2" x="18" y="17" font-size="13">Prescrito</text>';
  let lgx=96;SER.forEach(s=>{g+='<rect x="'+lgx+'" y="6" width="12" height="12" rx="3" style="fill:'+s.c+'"/><text class="t2" x="'+(lgx+18)+'" y="17" font-size="13">Atendido '+esc(s.n.toLowerCase())+'</text>';lgx+=60+String(s.n).length*8;});
  items.forEach((x,i)=>{const y=30+i*rh,tp=x.pr>0?Math.max(2,tw*x.pr/mx):0;let cx=Lm;
   g+='<text class="t1" x="0" y="'+(y+21)+'" font-size="15" font-weight="700">'+esc(String(x.k).slice(0,30))+'</text>';
   if(tp>0)g+='<rect x="'+Lm+'" y="'+(y+3)+'" width="'+tp+'" height="'+(rh-10)+'" rx="5" style="fill:var(--ln)" opacity=".7"><title>'+esc(x.k+' · prescrito: '+fm(x.pr))+'</title></rect>';
   SER.forEach(s=>{const v=x[s.key]||0;if(v>0){const w=Math.max(2,tw*v/mx);g+='<rect x="'+cx+'" y="'+(y+5)+'" width="'+w+'" height="'+(rh-14)+'" style="fill:'+s.c+'"><title>'+esc(x.k+' · atendido '+s.n.toLowerCase()+': '+fm(v))+'</title></rect>'+(w>52?'<text x="'+(cx+w/2)+'" y="'+(y+21)+'" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">'+fm(v)+'</text>':'');cx+=w;}});
-  g+='<text class="t1" x="'+(W-4)+'" y="'+(y+21)+'" font-size="14" font-weight="700" text-anchor="end">'+fm(x.v)+' <tspan class="t2" font-size="13" font-weight="400">· '+(x.pr?pc(x.v/x.pr)+' de '+fm(x.pr):'s/prescrito')+'</tspan></text>';});
+  g+='<text class="t1" x="'+(W-4)+'" y="'+(y+21)+'" font-size="14" font-weight="700" text-anchor="end">'+fm(x.v)+' <tspan class="t2" font-size="13" font-weight="400">· '+(x.pr?pc(x.v/x.pr)+' de '+fm(x.pr)+(x.pr>x.v?' · sin picar '+fm(x.pr-x.v):''):'s/prescrito')+'</tspan></text>';});
  $(el).innerHTML=sv(W,H,g);}
 function hstack(el,items,series,tot){if(!items.length){none(el,'Sin datos.');return;}
  const W=860,rh=31,H=items.length*rh+34,Lm=250,Rm=150,tw=W-Lm-Rm,mx=Math.max(1,...items.map(x=>x.v));let g='';
@@ -7875,23 +7899,39 @@ const SER=[{key:'CALZADO',n:'Calzado',c:'var(--g)'},{key:'ACCESORIO',n:'Accesori
 function cuadre(tx){const P=R.prod&&R.prod[tx],B=R.attr&&R.attr.byTx&&R.attr.byTx[tx];if(!P||!B)return '';const dif=P.total-B.tot;
  if(AT2.cat.size<2)return '';const ok=Math.abs(dif)<=Math.max(1,P.total*0.0005);
  return '<div class="'+(ok?'foot':'warn')+'" style="grid-column:1/-1;margin:2px 0 4px"><span>Cuadre con la producción '+TXN[tx]+': producción '+fm(P.total)+' · detalle por SKU '+fm(B.tot)+(ok?' · cuadra ✔':' · diferencia '+fm(dif)+' (vuelve a cargar los archivos de '+TXN[tx]+' si el detalle por SKU es anterior)')+(B.sinMaestro?' · '+fm(B.sinMaestro)+' unidades de SKU sin datos en el MAESTRO aparecen como «SIN MAESTRO»':'')+'</span></div>';}
+const GQ={},GCUR={},nrmQ=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function dlCSV(name,rows){const q=v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};const t='\uFEFFsep=;\r\n'+rows.map(r=>r.map(q).join(';')).join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
 function txBlock(host,tx,kind){const rows=attrRows(tx),key=kind==='m'?'m':'co',L=agg(rows,key),tot=L.reduce((a,x)=>a+x.v,0),id=(kind==='m'?'mk':'co')+'-'+tx,nm=kind==='m'?'Marca':'Colección',pl=kind==='m'?'Marcas':'Colecciones';
  const hasPres=kind==='m'&&tx==='PICKING'&&!!(R.attr&&R.attr.pres&&R.attr.pres.length);
- let PM=null,PIall=null,totPres=0;
+ let PM=null,PIall=null,totPres=0,PA=null;
+ if(kind==='m'&&tx==='PICKING'&&R.aten&&R.aten.rows&&R.aten.rows.length){const ra=R.aten.rows.filter(r=>AT2.cat.has(String(r.c).toUpperCase())),us=ra.length?ra:R.aten.rows;PA=us.reduce((o,r)=>({p:o.p+(+r.p||0),a:o.a+(+r.a||0),s:o.s+(+r.s||0)}),{p:0,a:0,s:0});PA.sp=PA.s||Math.max(0,PA.p-PA.a);}   // del % de atención: prescrito, atendido y sin picar de la semana
  if(hasPres){PM=new Map();R.attr.pres.filter(x=>AT2.cat.has(x.c)).forEach(x=>{PM.set(x.m,(PM.get(x.m)||0)+x.p);});totPres=[...PM.values()].reduce((a,x)=>a+x,0);
   const LM=new Map(L.map(x=>[x.k,x]));PIall=[...new Set([...LM.keys(),...PM.keys()])].map(k=>{const l=LM.get(k)||{CALZADO:0,ACCESORIO:0,v:0};return {k,CALZADO:l.CALZADO,ACCESORIO:l.ACCESORIO,v:l.v,pr:PM.get(k)||0};}).sort((a,b)=>b.pr-a.pr||b.v-a.v);}
- const h='<div class="txblock"><h3 class="txh">'+TXN[tx]+'</h3><div class="kpis" id="'+id+'-k"></div><div class="card ch"><h3>'+(hasPres?'Marcas · prescrito vs atención (top 12 por prescrito)':pl+' por categoría (top 12)')+'</h3><div id="'+id+'-c"></div></div><div class="grid"><div class="card"><h3>Calzado vs accesorio</h3><div id="'+id+'-d"></div></div>'+(kind==='m'?'<div class="card"><div class="vdh"><h3>Por género RIMS</h3><button type="button" class="vd" data-vd="'+id+'-gw">'+(VD.has(id+'-gw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-g"></div><div id="'+id+'-gw" class="sc vdbox" style="display:'+(VD.has(id+'-gw')?'block':'none')+'"><table id="'+id+'-gt"></table></div></div>':'')+'</div>'+(kind==='m'?'':'<div class="card"><div class="vdh"><h3>Detalle por '+nm.toLowerCase()+'</h3><button type="button" class="vd" data-vd="'+id+'-tw">'+(VD.has(id+'-tw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-tw" class="sc vdbox" style="display:'+(VD.has(id+'-tw')?'block':'none')+'"><table id="'+id+'-t"></table></div></div>')+'</div>';
+ const h='<div class="txblock"><h3 class="txh">'+TXN[tx]+'</h3><div class="kpis" id="'+id+'-k"></div><div class="card ch"><h3>'+(hasPres?'Marcas · prescrito vs atención (top 12 por prescrito)':pl+' por categoría (top 12)')+'</h3><div id="'+id+'-c"></div></div><div class="grid"><div class="card"><h3>Calzado vs accesorio</h3><div id="'+id+'-d"></div></div>'+(kind==='m'?'<div class="card"><div class="vdh"><h3>Por género RIMS</h3><button type="button" class="vd" data-vd="'+id+'-gw">'+(VD.has(id+'-gw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div class="chips noprint"><input class="inp" id="'+id+'-gq" placeholder="Buscar género o categoría… (separa con coma para agrupar)"><button type="button" class="vd" id="'+id+'-gd">⬇ DESCARGAR</button></div><div id="'+id+'-g"></div><div id="'+id+'-gw" class="sc vdbox" style="display:'+(VD.has(id+'-gw')?'block':'none')+'"><table id="'+id+'-gt"></table></div></div>':'')+'</div>'+(kind==='m'?'':'<div class="card"><div class="vdh"><h3>Detalle por '+nm.toLowerCase()+'</h3><button type="button" class="vd" data-vd="'+id+'-tw">'+(VD.has(id+'-tw')?'OCULTAR DETALLE':'VER DETALLE')+'</button></div><div id="'+id+'-tw" class="sc vdbox" style="display:'+(VD.has(id+'-tw')?'block':'none')+'"><table id="'+id+'-t"></table></div></div>')+'</div>';
  host.insertAdjacentHTML('beforeend',h);
- $(id+'-k').innerHTML=KP([['Unidades '+TXN[tx]+' (sin insumos)',fm(tot)]].concat(hasPres?[['Prescrito (marcas)',fm(totPres)],['Atención vs prescrito',totPres?pc(tot/totPres):'-']]:[]).concat([[pl,fm(L.length)],[nm+' líder',L[0]?L[0].k:'-','',1],['Participación líder',L[0]&&tot?pc(L[0].v/tot):'-']]))+cuadre(tx);
+ $(id+'-k').innerHTML=KP([['Unidades '+TXN[tx]+' (sin insumos)',fm(tot)]].concat(hasPres?[['Prescrito (marcas)',fm(totPres)],['Atención vs prescrito',totPres?pc(tot/totPres):'-']]:[]).concat(PA?[['Prescrito de la semana',fm(PA.p)],['Atendido (picado)',fm(PA.a)],['Sin picar (no atendido)',fm(PA.sp),PA.sp?'rd':'ok'],['% atendido',PA.p?pc(PA.a/PA.p):'-',PA.p?cl(PA.a/PA.p,.97,.93):'']]:[]).concat([[pl,fm(L.length)],[nm+' líder',L[0]?L[0].k:'-','',1],['Participación líder',L[0]&&tot?pc(L[0].v/tot):'-']]))+cuadre(tx);
  if(hasPres)hpres(id+'-c',PIall.slice(0,12));else{hstack(id+'-c',L.slice(0,12),SER,tot);if(kind==='m'&&tx==='PICKING')$(id+'-c').insertAdjacentHTML('afterend','<div class="foot"><span>Para ver el prescrito por marca, vuelve a cargar el Excel de % de atención con la hoja de detalle (la que trae el SKU de cada línea).</span></div>');}
  donut(id+'-d',[{l:'Calzado',v:L.reduce((a,x)=>a+x.CALZADO,0),c:'var(--g)'},{l:'Accesorio',v:L.reduce((a,x)=>a+x.ACCESORIO,0),c:'var(--red)'}],'unidades');
- if(kind==='m'){const G=agg(rows,'g').slice(0,8);hbars(id+'-g',G.map(x=>({l:x.k,v:x.v,t:fm(x.v)+' · '+pc(tot?x.v/tot:0)})),{one:1,lm:170,cut:24,rm:160});
+ if(kind==='m'){
   const GM=new Map();rows.forEach(r=>{const gk=r.g||'SIN DATO',ck=r.cr||'SIN DATO';let o=GM.get(gk);if(!o){o={k:gk,v:0,c:new Map()};GM.set(gk,o);}o.v+=r.v;o.c.set(ck,(o.c.get(ck)||0)+r.v);});
-  const GL=[...GM.values()].sort((a,b)=>b.v-a.v);let gh='<tr><th class="l">Gender RIMS / Category RIMS</th><th>Unidades</th><th>% del género</th><th>% del total</th></tr>';
-  GL.forEach(o=>{gh+='<tr class="tot"><td class="l"><b>'+esc(o.k)+'</b></td><td><b>'+fm(o.v)+'</b></td><td>100%</td><td>'+pc(tot?o.v/tot:0)+'</td></tr>';[...o.c].sort((a,b)=>b[1]-a[1]).forEach(e=>{gh+='<tr><td class="l" style="padding-left:26px">'+esc(e[0])+'</td><td>'+fm(e[1])+'</td><td>'+pc(o.v?e[1]/o.v:0)+'</td><td>'+pc(tot?e[1]/tot:0)+'</td></tr>';});});
-  gh+='<tr class="tot"><td class="l">Total</td><td>'+fm(tot)+'</td><td></td><td>100%</td></tr>';
-  if(GL.length&&GL.every(o=>[...o.c.keys()].every(k=>k==='SIN DATO'||k==='SIN MAESTRO')))gh+='<tr><td class="l" colspan="4"><i>El MAESTRO cargado no trae la columna CATEGORY RIMS: vuelve a cargar el maestro con esa columna para ver las categorías.</i></td></tr>';
-  $(id+'-gt').innerHTML=gh;}
+  const GL=[...GM.values()].sort((a,b)=>b.v-a.v),sinCr=GL.length&&GL.every(o=>[...o.c.keys()].every(k=>k==='SIN DATO'||k==='SIN MAESTRO'));
+  // búsqueda: texto libre sobre género o categoría; con comas se agrupa (cada término es un grupo y se suma sin repetir)
+  const renderG=()=>{const toks=String(GQ[id]||'').split(/[,;]/).map(nrmQ).filter(Boolean),wm=(x,t)=>(' '+nrmQ(x)).indexOf(' '+t)>=0,mt=(g,c,t)=>wm(g,t)||wm(c,t),hit=(g,c)=>!toks.length||toks.some(t=>mt(g,c,t));
+   const F=GL.map(o=>{const ch=[...o.c].filter(e=>hit(o.k,e[0])).sort((a,b)=>b[1]-a[1]);return {k:o.k,all:o.v,v:ch.reduce((a,e)=>a+e[1],0),ch};}).filter(x=>x.ch.length).sort((a,b)=>b.v-a.v),totF=F.reduce((a,x)=>a+x.v,0);
+   const grp=toks.length>1?toks.map(t=>({t,v:GL.reduce((a,o)=>a+[...o.c].filter(e=>mt(o.k,e[0],t)).reduce((z,e)=>z+e[1],0),0)})):[];
+   if(F.length)hbars(id+'-g',F.slice(0,8).map(x=>({l:x.k,v:x.v,t:fm(x.v)+' · '+pc(tot?x.v/tot:0)})),{one:1,lm:170,cut:24,rm:160});else none(id+'-g','Sin resultados para la búsqueda.');
+   let gh='<tr><th class="l">Gender RIMS / Category RIMS</th><th>Unidades</th><th>% del género</th><th>% del total</th></tr>';
+   F.forEach(o=>{gh+='<tr class="tot"><td class="l"><b>'+esc(o.k)+'</b></td><td><b>'+fm(o.v)+'</b></td><td>'+(o.all?pc(o.v/o.all):'-')+'</td><td>'+pc(tot?o.v/tot:0)+'</td></tr>';o.ch.forEach(e=>{gh+='<tr><td class="l" style="padding-left:26px">'+esc(e[0])+'</td><td>'+fm(e[1])+'</td><td>'+pc(o.all?e[1]/o.all:0)+'</td><td>'+pc(tot?e[1]/tot:0)+'</td></tr>';});});
+   grp.forEach(g=>{gh+='<tr class="tot"><td class="l">Grupo «'+esc(g.t)+'»</td><td>'+fm(g.v)+'</td><td></td><td>'+pc(tot?g.v/tot:0)+'</td></tr>';});
+   gh+='<tr class="tot"><td class="l">'+(toks.length?'Total de la búsqueda (sin repetir)':'Total')+'</td><td>'+fm(totF)+'</td><td></td><td>'+pc(tot?totF/tot:0)+'</td></tr>';
+   if(!toks.length&&sinCr)gh+='<tr><td class="l" colspan="4"><i>El MAESTRO cargado no trae la columna CATEGORY RIMS: vuelve a cargar el maestro con esa columna para ver las categorías.</i></td></tr>';
+   $(id+'-gt').innerHTML=gh;GCUR[id]={F,grp,totF,toks,tot};};
+  const qi=$(id+'-gq');if(qi){qi.value=GQ[id]||'';qi.oninput=e=>{GQ[id]=e.target.value;renderG();};}
+  const gb=$(id+'-gd');if(gb)gb.onclick=()=>{const c=GCUR[id];if(!c)return;const rw=[['Gender RIMS','Category RIMS','Unidades','% del género','% del total']];
+   c.F.forEach(o=>{rw.push([o.k,'(total género)',o.v,o.all?(o.v/o.all*100).toFixed(1)+'%':'',c.tot?(o.v/c.tot*100).toFixed(1)+'%':'']);o.ch.forEach(e=>rw.push([o.k,e[0],e[1],o.all?(e[1]/o.all*100).toFixed(1)+'%':'',c.tot?(e[1]/c.tot*100).toFixed(1)+'%':'']));});
+   c.grp.forEach(g=>rw.push(['Grupo «'+g.t+'»','',g.v,'',c.tot?(g.v/c.tot*100).toFixed(1)+'%':'']));rw.push([c.toks.length?'Total de la búsqueda (sin repetir)':'Total','',c.totF,'',c.tot?(c.totF/c.tot*100).toFixed(1)+'%':'']);
+   dlCSV('Genero_RIMS_'+TXN[tx]+'_Semana_'+R.week+'.csv',rw);};
+  renderG();}
  const LT=hasPres?PIall:L,tp=hasPres;
  if($(id+'-t'))$(id+'-t').innerHTML='<tr><th class="l">'+nm+'</th><th>Calzado</th><th>Accesorio</th><th>Total</th><th>% del total</th>'+(tp?'<th>Prescrito</th><th>% vs prescrito</th>':'')+'</tr>'+LT.map(x=>'<tr><td class="l"><b>'+esc(x.k)+'</b></td><td>'+fm(x.CALZADO)+'</td><td>'+fm(x.ACCESORIO)+'</td><td><b>'+fm(x.v)+'</b></td><td>'+pc(tot?x.v/tot:0)+'</td>'+(tp?'<td>'+fm(x.pr)+'</td><td>'+(x.pr?pc(x.v/x.pr):'-')+'</td>':'')+'</tr>').join('')+'<tr class="tot"><td class="l">Total</td><td>'+fm(L.reduce((a,x)=>a+x.CALZADO,0))+'</td><td>'+fm(L.reduce((a,x)=>a+x.ACCESORIO,0))+'</td><td>'+fm(tot)+'</td><td>100%</td>'+(tp?'<td>'+fm(totPres)+'</td><td>'+(totPres?pc(tot/totPres):'-')+'</td>':'')+'</tr>';}
 function secAttr(){if(!R.attr||!R.attr.rows.length){['mk','co'].forEach(p=>{none(p+'-body',R.attr&&R.attr.msg||'Sin detalle por SKU para esta semana: carga el MAESTRO SKU y el detalle de producción.');$(p+'-body').style.display='block';});return;}
@@ -7967,11 +8007,7 @@ function secDia(){const D=diasSemana();if(!D.length){none('dy-body','Sin fechas 
   h+='<div class="card"><h3>'+TXN[tx]+' · '+esc(d.l)+'</h3><div class="kpis">'+KP([['Unidades (sin insumos)',fm(tot),'',0,catSub(catSplit(X,null,idx))],['Operarios',fm(L.length)],...kpiMeta(L,tot,met,p,'del día')])+'</div><h3 style="margin-top:10px">Top 3 del día</h3>'+top3(L,X,idx)+'</div>';});
  $('dy-body').innerHTML=h+'</div><div id="dy-hr"></div>';if(AL)hbars('dy-ar',AL,{one:1,lm:150});showHr(DYS.i);}
 // Un reporte por día (toda la semana); al hacer clic en un día se abre abajo su detalle por hora
-function weekCards(){let h='<div class="grid" style="grid-template-columns:1fr">'+atenCard('semana',null);
- ['PICKING','PACKING'].forEach(tx=>{const X=R.reps&&R.reps[tx];if(!X){h+='<div class="card"><h3>'+TXN[tx]+' · semana</h3><div class="empty">Sin producción esta semana.</div></div>';return;}
-  const sm=a=>(a||[]).reduce((s,x)=>s+(+x||0),0),jd=X.datesISO||[],expH=u=>(u.by||[]).reduce((s,v,i)=>{if(!(+v>0))return s;const w=jd[i]?new Date(jd[i]+'T00:00:00Z').getUTCDay():1;return s+7.5*((w===6||w===0)?0.5:1);},0),L=X.tables[0].users.map(u=>({u:u.u,v:sm(u.by),m:sm(u.metaBy),ok:(+u.hrs||0)>=0.7*expH(u)&&expH(u)>0})).filter(x=>x.v>0);let tot=0,met=0,qn=0,qt=0;L.forEach(x=>{tot+=x.v;met+=x.m;if(x.ok){qn++;qt+=x.v;}});L.sort((a,b)=>b.v-a.v);const p=met?tot/met:null;
-  h+='<div class="card"><h3>'+TXN[tx]+' · semana</h3><div class="kpis">'+KP([['Unidades (sin insumos)',fm(tot),'',0,catSub(catSplit(X,null,null))],['Operarios (≥ 70% de horas)',fm(qn)],...kpiMeta(L,tot,met,p,'de la semana',{n:qn,tot:qt})])+'</div><h3 style="margin-top:10px">Top 3 de la semana</h3>'+top3(L,X,null)+'</div>';});
- return h+'</div>';}
+function weekCards(){return '<div class="grid" style="grid-template-columns:1fr">'+atenCard('semana',null)+'</div>';}
 function weekArea(){if(!$('dy-ar'))return;const m=new Map();R.area.rows.forEach(r=>m.set(r.a,(m.get(r.a)||0)+r.n));hbars('dy-ar',[...m].map(([k,v])=>({l:k,v})).sort((x,y)=>y.v-x.v).slice(0,6),{one:1,lm:150});}
 function showHr(i){const el=$('dy-hr');if(!el)return;if(i==null){el.innerHTML='';return;}const d=diasSemana()[i];if(!d){el.innerHTML='';return;}
  let h='<div class="card" style="margin-top:12px;border:2px solid #2d3139"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⏱ Detalle por hora · '+esc(d.l)+'</h3><button type="button" data-hc="1" style="border:1px solid #c9d3dc;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer">✕ Cerrar</button></div><div class="grid">';
@@ -8193,14 +8229,15 @@ async function leerAtencionArchivo(file,wantWeek,setMsg){
 const EXC=['INSUMO','MATERIALES'];
 function repTx(y,w,tx){const X=window.WMSX;let rep;try{rep=X._buildReport(X._normRows(),{year:y,week:w,transaccion:tx});}catch(e){return null;}
  if(!rep||!rep.nRows)return null;const days=rep.days,ids=rep.bloques.map(b=>b.id);
- const tbl=t=>({title:t.title,sheet:t.sheet,general:!!t.general,users:t.pv.users.map(u=>({u:u.usuario,by:days.map(d=>u.by[d]||0),total:u.total,hrs:u.horas||0,metaBy:days.map(d=>(u.metaBy&&u.metaBy[d])||0),meta:u.meta||0,pct:u.pct==null?null:u.pct})),byDay:days.map(d=>t.pv.byDay[d]||0),metaDay:days.map(d=>(t.pv.metaDay&&t.pv.metaDay[d])||0),total:t.pv.total,meta:t.pv.meta||0,pct:t.pv.pct==null?null:t.pv.pct});
+ const tbl=t=>({title:t.title,sheet:t.sheet,general:!!t.general,users:t.pv.users.map(u=>({u:u.usuario,by:days.map(d=>u.by[d]||0),total:u.total,hrs:u.horas||0,hb:days.map(d=>(u.hrsBy&&u.hrsBy[d])||0),metaBy:days.map(d=>(u.metaBy&&u.metaBy[d])||0),meta:u.meta||0,pct:u.pct==null?null:u.pct})),byDay:days.map(d=>t.pv.byDay[d]||0),metaDay:days.map(d=>(t.pv.metaDay&&t.pv.metaDay[d])||0),total:t.pv.total,meta:t.pv.meta||0,pct:t.pv.pct==null?null:t.pv.pct});
  const nmo={};(window.USUARIOS||[]).forEach(r=>{const k=String(r.usuario||'').trim().toLowerCase();if(k)nmo[k]=String(r.nombre||((r.apellidos||'')+' '+(r.nombres||'')).trim()||'').trim();});
  (window.METAS||[]).forEach(m=>{const k=String(m.usuario||'').trim().toLowerCase();if(k&&!nmo[k]&&m.nombre)nmo[k]=String(m.nombre).trim();});
+ const dno={};(window.USUARIOS||[]).forEach(r=>{const k=String(r.usuario||'').trim().toLowerCase();if(k&&r.dni)dno[k]=String(r.dni).trim();});
  const ag=new Map();X._normRows().forEach(r=>{if(r.transaccion!==tx)return;const i=days.indexOf(r.fecha);if(i<0)return;const kk=r.usuario+'\u001f'+i+'\u001f'+r.categoria+'\u001f'+r.bloque;let o=ag.get(kk);if(!o){o={u:r.usuario,i:i,c:r.categoria,b:r.bloque,n:0,k:0};ag.set(kk,o);}o.n+=r.unidades;o.k+=r.cajas;});   // unidades = pares (Pre Pack ya convertido); cajas solo Pre Pack
  const gcfg=(X._cfg&&X._cfg.metaDia&&X._cfg.metaDia[tx])?X._cfg.metaDia[tx]/7.5:0,hrM={};
  (X._raw()||[]).forEach(r=>{if((r.op||'PICKING')!==tx)return;const kk=r.k||'';if(kk==='INSUMO'||kk==='MATERIALES')return;if(days.indexOf(r.d)<0)return;const hh=Number(r.h);if(!isFinite(hh))return;const o=((hrM[r.d]=hrM[r.d]||{})[hh]=(hrM[r.d][hh]||{n:0,us:{}}));o.n+=Number(r.n)||0;o.us[r.u]=1;});
  const hr={};Object.keys(hrM).forEach(d=>{hr[d]=Object.keys(hrM[d]).map(Number).sort((a,b)=>a-b).map(h=>{const o=hrM[d][h],us=Object.keys(o.us);let e=0;us.forEach(u=>{let m=window.metaIndividual?window.metaIndividual(u,d):null;if(m==null)m=gcfg;e+=m||0;});return {h,n:o.n,pk:us.length,e};});});   // esperado por hora = suma de la meta/h de la categoría de quienes produjeron esa hora
- return {generalTotal:rep.generalTotal,users:rep.users,best:rep.best,low:rep.low,gen:{pct:rep.gen.pct==null?null:rep.gen.pct},bloques:ids,days:rep.chartCat.labels,chartCat:rep.chartCat,chartBlq:rep.chartBlq,summary:rep.summary,dayTot:rep.dayTot,datesISO:days,tables:rep.tables.map(tbl),det:[...ag.values()],names:nmo,hr:hr};}
+ return {generalTotal:rep.generalTotal,users:rep.users,best:rep.best,low:rep.low,gen:{pct:rep.gen.pct==null?null:rep.gen.pct},bloques:ids,days:rep.chartCat.labels,chartCat:rep.chartCat,chartBlq:rep.chartBlq,summary:rep.summary,dayTot:rep.dayTot,datesISO:days,tables:rep.tables.map(tbl),det:[...ag.values()],names:nmo,dnis:dno,hr:hr};}
 function maestroIdx(){const m=new Map();(window.MAESTRO||[]).forEach(r=>{m.set(String(r.sku).trim(),r);});return m;}
 function attrData(dates,skuA){const S=window.SKUPROD||{},keys=Object.keys(S);if(!keys.length)return {rows:[],msg:'Sin detalle por SKU: vuelve a cargar los archivos de producción (Picking y Packing) para guardar el SKU de cada línea.'};
  const M=maestroIdx();if(!M.size)return {rows:[],msg:'Falta cargar el MAESTRO SKU para obtener marca, categoría y colección.'};
