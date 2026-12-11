@@ -1731,6 +1731,7 @@ body.gate-on #authBar{display:none!important}
       <button class="viewtab" data-view="repsem">REPORTE SEMANAL</button>
 <button class="viewtab" data-view="reppend">REPORTE DE PENDIENTES</button>
       <button class="viewtab" data-view="segatn">SEGUIMIENTO DE ATENCION</button>
+      <button class="viewtab" data-view="prodproy">PRODUCCION VS PROYECCION</button>
       <button class="viewtab" data-view="ranking">RANKING</button>
     </div>
 
@@ -2211,6 +2212,14 @@ body.gate-on #authBar{display:none!important}
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Fecha de corte (AM)</b><select id="saFecha" class="pdetsel"></select><button class="btn" id="saRefresh" type="button">↻ Actualizar</button></div>
         <div class="sa-sel"><div class="sa-g"><span class="sa-l">CATEGORIA</span><div id="saCat"></div></div><div class="sa-g"><span class="sa-l">SOLI / PRE PACK</span><div id="saTipo"></div></div></div>
         <div id="saBody"></div>
+      </section>
+    </div>
+    <div id="view-prodproy" class="viewsection">
+      <section class="opsum"><div class="h">PRODUCCION VS PROYECCION</div>
+        <div class="mod-note"><b>Cantidad</b> = producción de PICKING por usuario en unidades (los PRE PACK ya van multiplicados por la cantidad del SKU). <b>Proyección</b> sale de USUARIOS (meta de su categoría × horas, solo los días que asistió). Sin filtros se ve todo sin insumos. SOLI / PRE PACK dividen también la proyección; CALZADO / ACCESORIOS filtran solo la cantidad; INSUMOS no tiene proyección.</div>
+        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><button class="btn" id="ppRefresh" type="button">↻ Actualizar</button></div>
+        <div class="pp-bar" id="ppBar"></div>
+        <div id="ppBody"></div>
       </section>
     </div>
     <div id="view-ranking" class="viewsection">
@@ -6988,7 +6997,7 @@ const catN=c=>{const x=nrm(c);return x==='ANTIGUO'?'ANTIGUOS':(x==='OTROS'?'OTRO
 window.__projUsuarios=function(f,t){const out={};try{const pad=n=>String(n).padStart(2,'0'),isoL=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),cm=c=>{const k=Object.keys(window.METACAT||{}).find(x=>catN(x)===c);return k==null?0:Number(window.METACAT[k])||0;},P=personas().map(x=>({x,m:metaDe(x.r)})),recC={};
  for(let d=new Date(+f.slice(0,4),+f.slice(5,7)-1,+f.slice(8,10));isoL(d)<=t;d.setDate(d.getDate()+1)){const dd=isoL(d),di=(d.getDay()+6)%7,mon=new Date(d.getFullYear(),d.getMonth(),d.getDate()-di),wn=isoWk(mon),wk=wn.y+'-W'+pad(wn.w),rec=recC[wk]||(recC[wk]=(window.ASISTENCIA||{})[wk]||{}),hrs=di===5?3.75:7.5;
   P.forEach(o=>{const c=catN(o.m&&window.__catAt?window.__catAt(o.m,dd):(o.x.r&&o.x.r.categoria)||(o.m&&o.m.categoria)||''),y=rec[nk(o.x.r)];if(!c||!(y&&y['d'+di]==='A'))return;const g=CAT_PICK.indexOf(c)>=0?'PICKING':CAT_PACK.indexOf(c)>=0?'PACKING':null;if(!g)return;const mt=cm(c)*hrs;if(!(mt>0))return;
-   const key=String(o.x.usuario||o.x.r.usuario||'').trim().toUpperCase()||('N:'+nm(o.x.r));let e=out[key];if(!e)e=out[key]={nombre:nm(o.x.r)||o.x.r.nombre||key,row:o.x.src==='U'?o.x.r:null,PICKING:{tot:0,days:{}},PACKING:{tot:0,days:{}}};e[g].tot+=mt;e[g].days[dd]=(e[g].days[dd]||0)+mt;});}
+   const key=String(o.x.usuario||o.x.r.usuario||'').trim().toUpperCase()||('N:'+nm(o.x.r));let e=out[key];if(!e)e=out[key]={nombre:nm(o.x.r)||o.x.r.nombre||key,row:o.x.src==='U'?o.x.r:null,PICKING:{tot:0,days:{}},PACKING:{tot:0,days:{}}};e[g].tot+=mt;e[g].days[dd]=(e[g].days[dd]||0)+mt;if(c==='PRE PACK'){const q=e.PP||(e.PP={days:{}});q.days[dd]=(q.days[dd]||0)+mt;}});}
  }catch(e){}return out;};
  window.__projDia=function(isoD){const out={};try{const p=isoD.split('-').map(Number),di=(new Date(p[0],p[1]-1,p[2]).getDay()+6)%7,mon=new Date(p[0],p[1]-1,p[2]-di),wn=isoWk(mon),rec=(window.ASISTENCIA||{})[wn.y+'-W'+String(wn.w).padStart(2,'0')]||{},hrs=di===5?3.75:7.5,cm=c=>{const k=Object.keys(window.METACAT||{}).find(x=>catN(x)===c);return k==null?0:Number(window.METACAT[k])||0;};
  personas().forEach(x=>{const m=metaDe(x.r),c=catN(m&&window.__catAt?window.__catAt(m,isoD):(m&&m.categoria)||''),y=rec[nk(x.r)];if(!c||!(y&&y['d'+di]==='A')||CAT_PICK.indexOf(c)<0)return;out[c]=(out[c]||0)+cm(c)*hrs;});}catch(e){}return out;};
@@ -9001,14 +9010,14 @@ setTheme(store('v38theme')==='dark'?'dark':'light');
 var tabs=$('.viewtabs',dash);
 if(tabs){
  var I={gerencia:'<path d="M5 20V10M12 20V4M19 20v-7"/>',jefatura:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',usuarios:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',supervision:'<path d="M5 15a7 7 0 0114 0"/><path d="M3 15h18v3H3z"/><path d="M12 8V5"/>',olas:'<path d="M2 10c2.5-3 4.5-3 7 0s4.5 3 7 0"/><path d="M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/><path d="M2 20c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/>',asignacion:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',ger:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',reppend:'<path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',repsem:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/>',archivos:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',maestro:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',presc:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',rutas:'<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'};
- var C={gerencia:'#4f9dff',jefatura:'#34d399',usuarios:'#fbbf24',supervision:'#fb923c',olas:'#22d3ee',asignacion:'#a78bfa',ger:'#f87171',repsem:'#f472b6',reppend:'#f59e0b',archivos:'#facc15',maestro:'#2dd4bf',presc:'#818cf8',rutas:'#fb7185'};
+ var C={gerencia:'#4f9dff',jefatura:'#34d399',usuarios:'#fbbf24',supervision:'#fb923c',olas:'#22d3ee',asignacion:'#a78bfa',ger:'#f87171',repsem:'#f472b6',reppend:'#f59e0b',prodproy:'#14b8a6',archivos:'#facc15',maestro:'#2dd4bf',presc:'#818cf8',rutas:'#fb7185'};
  var by={};$$('.viewtab',tabs).forEach(function(bt){var v=bt.getAttribute('data-view');by[v]=bt;
   if(!$('.v38-ico',bt)){var sp=document.createElement('span');sp.className='v38-ico';sp.style.color=C[v]||'#fff';sp.style.background=(C[v]||'#ffffff')+'2e';
    sp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(I[v]||'<circle cx="12" cy="12" r="4"/>')+'</svg>';bt.insertBefore(sp,bt.firstChild)}});
  var head=document.createElement('div');head.className='v38-head';
  head.innerHTML='<div class="v38-logo">Bata <span>Adecco</span></div><div class="v38-sub">Logística Picking & Packing</div>';
  tabs.insertBefore(head,tabs.firstChild);
- var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn']],['Datos',['archivos','maestro','presc','rutas']]];
+ var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy']],['Datos',['archivos','maestro','presc','rutas']]];
  var saved={};try{saved=JSON.parse(store('v38open')||'{}')||{}}catch(e){}
  var GH=[];
  GR.forEach(function(g){var h=document.createElement('button');h.type='button';h.className='v38-gh';
@@ -9408,6 +9417,73 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal&&modal.style.display==='flex'){modal.style.display='none';detKey=null;}});
 $('rkMes').addEventListener('change',render);$('rkRefresh').addEventListener('click',render);
 document.querySelector('.viewtab[data-view="ranking"]').addEventListener('click',()=>setTimeout(render,60));
+})();
+</script>
+<style>.pp-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;position:relative}.pp-bar button{border:1px solid #c9ced6;background:#fff;padding:8px 16px;border-radius:8px;font-weight:700;cursor:pointer}.pp-bar button.on{background:#e31b2a;color:#fff;border-color:#e31b2a}.pp-bar button.md{background:#fff}.pp-bar button.md.on{background:#2d3139;border-color:#2d3139;color:#fff}.pp-sep{width:1px;height:26px;background:#c9ced6;margin:0 6px}
+.pp-cal{position:absolute;top:100%;left:0;z-index:50;background:#fff;color:#2d3139;border:1px solid #c9ced6;border-radius:12px;padding:12px;box-shadow:0 8px 26px rgba(30,40,60,.22);display:none;width:310px}.pp-cal.open{display:block}.pp-ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pp-ch b{font-size:15px;text-transform:capitalize}.pp-ch button{padding:4px 10px}
+.pp-g{display:grid;grid-template-columns:44px repeat(7,1fr);gap:2px;text-align:center;font-size:13px}.pp-g .h{font-weight:800;color:#7a8896;font-size:11px;padding:4px 0}.pp-g .w{color:#fff;background:#2d3139;border-radius:6px;font-weight:800;cursor:pointer;padding:6px 0;font-size:12px}.pp-g .d{padding:6px 0;border-radius:6px;cursor:pointer}.pp-g .d:hover{background:#eef2f6}.pp-g .d.o{color:#b5bdc6}.pp-g .d.t{border:1px solid #e31b2a}.pp-g .d.s,.pp-g .sw .d{background:#e31b2a;color:#fff}.pp-g .d.sel{background:#e31b2a;color:#fff;font-weight:800}
+.pp-t{border-collapse:collapse;font-size:15px;width:100%;min-width:620px}.pp-t th{background:#000;color:#fff;padding:7px 10px;text-align:center;border:1px solid #333}.pp-t th.f{background:#2d3139}.pp-t th.s2{background:#5b6b7c;font-size:12px}.pp-t td{padding:6px 10px;border:1px solid #e1e7ed;text-align:center}.pp-t td.u{text-align:left;white-space:nowrap}.pp-t td.u small{display:block;color:#7a8896;font-size:11px}.pp-t td.q{font-weight:800;color:#1f6fbf}.pp-t tr.tt td{border-top:2px solid #111;font-weight:800;background:#f4f6f8}
+.pp-pc{min-width:170px;position:relative}.pp-trk{position:relative;height:22px;background:#eef2f6;border-radius:6px;overflow:hidden}.pp-trk i{display:block;height:100%;border-radius:6px;transition:width .4s}.pp-trk span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#111}.pp-trk i.g{background:#33ff33}.pp-trk i.a{background:#ffd54a}.pp-trk i.r{background:#ff7a7a}</style>
+<script>
+(function(){
+const $=id=>document.getElementById(id);if(!$('view-prodproy'))return;
+const st={mode:'dia',day:null,tipos:new Set(),cats:new Set(),calY:0,calM:0};let busy=false;
+const pad=n=>String(n).padStart(2,'0'),f0=n=>Math.round(Number(n)||0).toLocaleString('es-PE'),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isoL=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),mkD=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
+const today=()=>isoL(new Date());st.day=today();
+const DOW=['dom','lun','mar','mié','jue','vie','sáb'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const dl=d=>DOW[mkD(d).getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7);
+function isoW(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),dn=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dn+3);const y=t.getUTCFullYear(),fw=new Date(Date.UTC(y,0,4));return {y,w:1+Math.round(((t-fw)/864e5-3+((fw.getUTCDay()+6)%7))/7)};}
+const monOf=s=>{const d=mkD(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return d;};
+const catP=k=>(window.__rpCore&&window.__rpCore.catP)?window.__rpCore.catP(k):null;
+const U=r=>String(r.u||'').trim().toUpperCase();
+// rango visible: DIA = un día; SEMANA = lunes a domingo
+function rango(){if(st.mode==='dia')return {f:st.day,t:st.day};const m=monOf(st.day),s=new Date(m.getFullYear(),m.getMonth(),m.getDate()+6);return {f:isoL(m),t:isoL(s)};}
+function labSel(){const w=isoW(mkD(st.day)),r=rango();return st.mode==='dia'?'DIA: '+dl(st.day)+'/'+st.day.slice(0,4)+' · Sem '+w.w:'SEMANA: Sem '+w.w+' · '+r.f.slice(8,10)+'/'+r.f.slice(5,7)+' – '+r.t.slice(8,10)+'/'+r.t.slice(5,7);}
+function btns(){const FB=[['SOLI','t'],['PRE PACK','t'],['CALZADO','c'],['ACCESORIO','c'],['INSUMO','c']],lb={ACCESORIO:'ACCESORIOS',INSUMO:'INSUMOS'};
+ $('ppBar').innerHTML=FB.map(b=>'<button type="button" data-f="'+b[0]+'" data-g="'+b[1]+'" class="'+((b[1]==='t'?st.tipos:st.cats).has(b[0])?'on':'')+'">'+(lb[b[0]]||b[0])+'</button>').join('')
+  +'<span class="pp-sep"></span><button type="button" class="md '+(st.mode==='dia'?'on':'')+'" data-m="dia">'+(st.mode==='dia'?'📅 '+labSel():'DIA')+'</button><button type="button" class="md '+(st.mode==='semana'?'on':'')+'" data-m="semana">'+(st.mode==='semana'?'📅 '+labSel():'SEMANA')+'</button><div class="pp-cal" id="ppCal"></div>';}
+// ---- calendario (con número de semana) ----
+function cal(){const c=$('ppCal');if(!c)return;const y=st.calY,m=st.calM,first=new Date(y,m,1),start=new Date(y,m,1-((first.getDay()+6)%7)),sw=isoW(mkD(st.day)),td=today();
+ let h='<div class="pp-ch"><button type="button" data-cn="-1">◀</button><b>'+MES[m]+' '+y+'</b><button type="button" data-cn="1">▶</button></div><div class="pp-g"><div class="h">Sem</div>'+['L','M','M','J','V','S','D'].map(x=>'<div class="h">'+x+'</div>').join('');
+ for(let r=0;r<6;r++){const rd=new Date(start.getFullYear(),start.getMonth(),start.getDate()+r*7),w=isoW(rd),rs=(st.mode==='semana'&&w.y===sw.y&&w.w===sw.w);
+  h+='<div class="w" data-cd="'+isoL(rd)+'" data-wk="1" title="Elegir semana '+w.w+'">'+w.w+'</div>';
+  for(let i=0;i<7;i++){const d=new Date(rd.getFullYear(),rd.getMonth(),rd.getDate()+i),s=isoL(d);h+='<div class="d'+(d.getMonth()!==m?' o':'')+(s===td?' t':'')+((st.mode==='dia'&&s===st.day)||rs?' sel':'')+'" data-cd="'+s+'">'+d.getDate()+'</div>';}}
+ c.innerHTML=h+'</div><div style="font-size:11px;color:#7a8896;margin-top:8px">'+(st.mode==='dia'?'Toca un día. El número de la izquierda es la semana.':'Toca el número de semana (o cualquier día de esa semana).')+'</div>';}
+function openCal(){const d=mkD(st.day);st.calY=d.getFullYear();st.calM=d.getMonth();cal();$('ppCal').classList.add('open');}
+// ---- datos ----
+function prodAgg(f,t){const rows=(typeof DATA!=='undefined'&&Array.isArray(DATA))?DATA:[],out={},ins=st.cats.has('INSUMO');
+ rows.forEach(r=>{if(!r.d||r.d<f||r.d>t||(r.op||'PICKING')!=='PICKING')return;const c=catP(r.k);if(!c)return;if(c==='INSUMO'&&!ins)return;
+  const pp=r.c==='PP';if(st.tipos.size&&!((pp&&st.tipos.has('PRE PACK'))||(!pp&&st.tipos.has('SOLI'))))return;if(st.cats.size&&!st.cats.has(c))return;
+  const k=U(r),n=Number(r.n)||0,e=out[k]||(out[k]={days:{}});e.days[r.d]=(e.days[r.d]||0)+n;});return out;}
+// proyección (sin insumos): SOLI = total menos PRE PACK, PRE PACK = solo categoría PRE PACK; CALZADO/ACCESORIOS no la dividen
+function projDay(e,d){if(!e)return 0;const tot=(e.PICKING.days[d]||0),pp=(e.PP&&e.PP.days[d])||0,s=st.tipos.has('SOLI'),p=st.tipos.has('PRE PACK');if(s&&!p)return tot-pp;if(p&&!s)return pp;return tot;}
+const onlyIns=()=>st.cats.size===1&&st.cats.has('INSUMO');
+const cls=p=>p>=100?'g':p>=80?'a':'r';
+const bar=p=>p==null?'-':'<div class="pp-trk"><i class="'+cls(p)+'" style="width:'+Math.min(100,p)+'%"></i><span>'+p+'%</span></div>';
+function render(){if(busy)return;busy=true;btns();const box=$('ppBody');
+ try{if(!window.__rpCore){box.innerHTML='<div class="mod-note">Aún no hay datos cargados.</div>';return;}
+  const {f,t}=rango(),PJ=window.__projUsuarios?window.__projUsuarios(f,t):{},PR=prodAgg(f,t),noPj=onlyIns();
+  const days=[...new Set(Object.keys(PR).reduce((a,k)=>a.concat(Object.keys(PR[k].days).filter(d=>PR[k].days[d]>0)),[]))].sort();
+  if(!days.length){box.innerHTML='<div class="mod-note">Sin producción de PICKING con estos filtros en '+(st.mode==='dia'?'el día seleccionado':'la semana seleccionada')+'.</div>';return;}
+  const keys=new Set(Object.keys(PR));if(!noPj)Object.keys(PJ).forEach(k=>{if(days.some(d=>projDay(PJ[k],d)>0))keys.add(k);});
+  const L=[...keys].map(k=>{let q=0,y=0;const cells=days.map(d=>{const a=(PR[k]&&PR[k].days[d])||0,b=noPj?0:projDay(PJ[k],d);q+=a;y+=b;return {a,b};});return {k,nombre:PJ[k]?PJ[k].nombre:k,cells,q,y,p:y>0?Math.round(q/y*100):null};}).filter(x=>x.q>0||x.y>0).sort((a,b)=>b.q-a.q);
+  const sem=st.mode==='semana';
+  let h='<div style="overflow-x:auto"><table class="pp-t"><tr><th rowspan="2">Nro</th><th rowspan="2">Usuario</th>'+days.map(d=>'<th class="f" colspan="2">'+(sem?dl(d):dl(d)+'/'+d.slice(0,4))+'</th>').join('')+'<th rowspan="2">%'+(sem?' TOTAL SEMANA':'')+'</th></tr><tr>'+days.map(()=>'<th class="s2">Cantidad</th><th class="s2">Proyección</th>').join('')+'</tr>';
+  L.forEach((x,i)=>{h+='<tr><td>'+(i+1)+'</td><td class="u"><b>'+esc(x.k.indexOf('N:')===0?x.nombre:x.k)+'</b>'+(x.k.indexOf('N:')===0||x.nombre===x.k?'':'<small>'+esc(x.nombre)+'</small>')+'</td>'+x.cells.map(c=>'<td class="q">'+(c.a?f0(c.a):'-')+'</td><td>'+(c.b?f0(c.b):'-')+'</td>').join('')+'<td class="pp-pc">'+bar(x.p)+'</td></tr>';});
+  const TQ=days.map((d,j)=>L.reduce((s,x)=>s+x.cells[j].a,0)),TY=days.map((d,j)=>L.reduce((s,x)=>s+x.cells[j].b,0)),sq=TQ.reduce((a,b)=>a+b,0),sy=TY.reduce((a,b)=>a+b,0);
+  h+='<tr class="tt"><td></td><td class="u">TOTAL</td>'+days.map((d,j)=>'<td>'+f0(TQ[j])+'</td><td>'+(TY[j]?f0(TY[j]):'-')+'</td>').join('')+'<td class="pp-pc">'+bar(sy>0?Math.round(sq/sy*100):null)+'</td></tr></table></div>';
+  box.innerHTML=h;
+ }catch(e){box.innerHTML='<div class="mod-note" style="color:#d62839">'+esc(e.message)+'</div>';}finally{busy=false;}}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;const root=t.closest('#view-prodproy');
+ if(!root){const c=$('ppCal');if(c)c.classList.remove('open');return;}
+ const cn=t.closest('[data-cn]');if(cn){st.calM+=+cn.dataset.cn;if(st.calM<0){st.calM=11;st.calY--;}if(st.calM>11){st.calM=0;st.calY++;}cal();return;}
+ const cd=t.closest('#ppCal [data-cd]');if(cd){st.day=cd.dataset.cd;if(cd.dataset.wk)st.mode='semana';$('ppCal').classList.remove('open');render();return;}
+ const md=t.closest('#ppBar .md');if(md){const same=st.mode===md.dataset.m,open=$('ppCal')&&$('ppCal').classList.contains('open');st.mode=md.dataset.m;if(same&&open){$('ppCal').classList.remove('open');return;}render();openCal();return;}
+ const f=t.closest('#ppBar [data-f]');if(f){const S=f.dataset.g==='t'?st.tipos:st.cats;if(S.has(f.dataset.f))S.delete(f.dataset.f);else S.add(f.dataset.f);render();return;}
+ if(!t.closest('#ppCal')&&$('ppCal'))$('ppCal').classList.remove('open');});
+$('ppRefresh').addEventListener('click',()=>{st.day=st.day||today();render();});
+document.querySelector('.viewtab[data-view="prodproy"]').addEventListener('click',()=>setTimeout(render,60));
 })();
 </script>
 </body>
