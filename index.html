@@ -6829,6 +6829,7 @@ function render(){const A=all(),t=$$('prescTable');if(!t)return;
  weekDay(A,L,fs,f0);
  t.innerHTML='<tr>'+COLS.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+L.slice(0,500).map(r=>'<tr>'+rowVals(r).map((v,i)=>{const k=COLS[i];return '<td'+(k==='Guia Duplicada'&&v?' style="background:#f4a3a3;font-weight:700"':(k==='Suma de CANTI'||k==='PRIORIDAD ATENCIÓN'?' class="num"':''))+'>'+esc(k==='Suma de CANTI'?f0(v):v)+'</td>';}).join('')+'</tr>').join('')+
   (L.length>500?'<tr><td colspan="'+COLS.length+'">Se muestran 500 de '+f0(L.length)+'. Usa los filtros o descarga el Excel.</td></tr>':'');}
+window.__prescAll=()=>all();
 const CATN=e=>{const n=nrm(e);return n.startsWith('CALZ')?'CALZADO':n.startsWith('ACC')?'ACCESORIOS':n.startsWith('INSUM')?'INSUMOS':(String(e||'').trim()||'OTROS');};
 const DAYS=['LUNES','MARTES','MIERCOLES','JUEVES','VIERNES','SABADO','DOMINGO'],DLAB={MIERCOLES:'MIÉRCOLES',SABADO:'SÁBADO'};
 const PAL=['#d9232d','#2d3139','#e0a43a','#8a94a3','#2f8f5b','#b04a9c'];
@@ -9582,40 +9583,73 @@ function pend(){const t=today(),out=[];if(!people().length&&!rowsD().length)retu
  return out;}
 function ansPend(){const P=pend();if(!P)return 'Los datos aún se están cargando. Intenta en unos segundos.';const bad=P.filter(x=>x.w);
  return '<b>Pendientes · '+lab(today())+'</b><br>'+(bad.length?bad.map(x=>'⚠️ '+x.t).join('<br>')+(P.length>bad.length?'<br><small>'+(P.length-bad.length)+' punto(s) al día.</small>':''):'✅ Todo al día: '+P.length+' punto(s) revisados.');}
-const AYUDA='Puedo responder con lo que hay en el dashboard:<br>• <b>Pendientes</b> (asistencia, producción de ayer, olas)<br>• <b>Producción de ayer / hoy / lunes / 10/12 / esta semana / este mes</b> (picking y packing, calzado, accesorios, soli, pre pack)<br>• <b>Faltos de hoy / de la semana / de la semana 50</b><br>• <b>Asistencia de ayer</b><br>• <b>Ranking del mes</b> o <b>ranking packing</b><br>• Por persona: <b>producción de ayer de JPEREZ</b>, <b>faltas de la semana de Pérez Juan</b>';
-function ans(txt){const q=norm(txt).trim();if(!q)return '';
+const AYUDA='Puedo responder con lo que hay en el dashboard:<br>• <b>Pendientes</b> (asistencia, producción de ayer, olas)<br>• <b>Producción de ayer / hoy / lunes / 10/12 / esta semana / este mes</b> (picking y packing, calzado, accesorios, soli, pre pack)<br>• <b>Faltos de hoy / de la semana / de la semana 50</b><br>• <b>Asistencia de ayer</b><br>• <b>Prescripciones de la semana 50</b> (o de ayer, del mes)<br>• <b>Ranking del mes</b> o <b>ranking packing</b><br>• Por persona: <b>producción de ayer de JPEREZ</b>, <b>faltas de la semana de Pérez Juan</b>';
+function ans0(txt){const q=norm(txt).trim().replace(/\bsem\.?\s*(\d)/g,'semana $1');if(!q)return '';
  if(/^(hola|buenas|buenos dias|buenas tardes|hey)\b/.test(q)&&q.length<20)return 'Hola 👋 ¿En qué te ayudo? Escribe <b>ayuda</b> para ver qué puedo consultar.';
  if(/\bayuda\b|que puedes|que sabes|como funciona/.test(q))return AYUDA;
  if(/pendient|tareas|que (me )?falta|falta (llenar|cargar|subir)|por hacer|recordatorio/.test(q))return ansPend();
  const per=findPerson(q);
  if(/ranking|\btop\b|mejores|mejor |efectiv/.test(q))return ansRank(q);
+ if(/prescri|correo|guias?\b/.test(q))return ansPresc(q);
  if(/falt|inasist|asistencia|asistieron|asistio|tardanza/.test(q)&&!/produc/.test(q))return ansAsis(q,per);
  if(/produc|picking|packing|unidades|cuant|calzado|accesorio|soli\b|pre pack|prepack|insumo|proyecc|meta|cumpl/.test(q))return ansProd(q,per);
  if(per)return ansProd(q,per);
- return 'No encontré esa información en el dashboard. Prueba con: “producción de ayer”, “faltos de hoy”, “ranking del mes” o escribe <b>ayuda</b>.';}
+ return null;}
+
+// ---- prescripciones semanales ----
+const presAll=()=>{try{return window.__prescAll?window.__prescAll():[];}catch(e){return [];}};
+const semOf=d=>{const AJ={5:3,6:2,0:1,1:0,2:0,3:0,4:0},ms=Date.parse(d+'T00:00:00Z'),wd=new Date(ms).getUTCDay(),t=new Date(ms+AJ[wd]*864e5);t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y0=Date.UTC(t.getUTCFullYear(),0,1);return 'SEM '+Math.ceil(((t-y0)/864e5+1)/7);};
+const CKp=e=>{const n=norm(e).toUpperCase();return n.startsWith('UNIF')?'UNIFORMES':n.startsWith('ACRIL')?'ACRILICOS':n.startsWith('CALZ')?'CALZADO':n.startsWith('ACC')?'ACCESORIOS':n.startsWith('INSUM')?'INSUMOS':(String(e||'').trim().toUpperCase()||'OTROS');};
+function ansPresc(q){const A=presAll();if(!A.length)return 'No hay prescripciones cargadas en el módulo PRESCRIPCIONES SEMANALES.';const t=today();let L,tit,m;
+ if((m=q.match(/semana (?:n[°ro. ]*)?(\d{1,2})\b/))){const sm='SEM '+(+m[1]);L=A.filter(r=>r.sem===sm);tit=sm;}
+ else if(/semana pasada|semana anterior/.test(q)){const sm=semOf(addDays(t,-7));L=A.filter(r=>r.sem===sm);tit=sm+' (semana pasada)';}
+ else{const p=parseDate(q);
+  if(p&&p.k==='d'){L=A.filter(r=>r.d===p.f);tit='correo del '+lab(p.f);}
+  else if(p&&p.k==='m'){L=A.filter(r=>r.d>=p.f&&r.d<=p.t);tit=labR(p.f,p.t);}
+  else{const sm=semOf(t);L=A.filter(r=>r.sem===sm);tit=sm+' (semana actual)';}}
+ if(!L.length){const ss=[...new Set(A.map(r=>r.sem))].sort((a,b)=>parseInt(a.slice(4))-parseInt(b.slice(4)));return 'No hay prescripciones para <b>'+esc(tit)+'</b>.'+(ss.length?' Semanas cargadas: '+ss.map(esc).join(', ')+'.':'');}
+ const cats=[...new Set(L.map(r=>CKp(r.etiqueta)))],ord=['CALZADO','ACCESORIOS','INSUMOS','UNIFORMES','ACRILICOS'],cs=ord.filter(c=>cats.includes(c)).concat(cats.filter(c=>ord.indexOf(c)<0)),days=[...new Set(L.map(r=>r.d))].sort(),sum=(a,c)=>a.filter(r=>!c||CKp(r.etiqueta)===c).reduce((x,r)=>x+(Number(r.cant)||0),0);
+ const z={};L.forEach(r=>{z[r.zona||'SIN RUTA']=(z[r.zona||'SIN RUTA']||0)+(Number(r.cant)||0);});
+ return '<b>Prescripciones · '+esc(tit)+'</b><table class="as-t"><tr><th>Día correo</th>'+cs.map(c=>'<th>'+c+'</th>').join('')+'<th>TOTAL</th></tr>'
+  +days.map(d=>{const R=L.filter(r=>r.d===d);return '<tr><td style="text-align:left">'+lab(d)+'</td>'+cs.map(c=>'<td>'+f0(sum(R,c))+'</td>').join('')+'<td><b>'+f0(sum(R))+'</b></td></tr>';}).join('')
+  +'<tr class="tt"><td>TOTAL</td>'+cs.map(c=>'<td>'+f0(sum(L,c))+'</td>').join('')+'<td>'+f0(sum(L))+'</td></tr></table>'
+  +'Guías: <b>'+f0(new Set(L.map(r=>r.guia)).size)+'</b> · Tiendas: <b>'+f0(new Set(L.map(r=>r.tienda)).size)+'</b><br>'+Object.keys(z).map(k=>esc(k)+': <b>'+f0(z[k])+'</b>').join(' · ')+'<small>Datos del módulo PRESCRIPCIONES SEMANALES (semana de atención; el correo del viernes pasa a la semana siguiente).</small>';}
+// ---- no entendió: sugerir con Sí / No ----
+const VOC=['prescripciones','prescripcion','prescrito','semana','produccion','pendientes','ranking','faltos','asistencia','picking','packing','calzado','accesorios','insumos','ayer','anteayer','proyeccion','mensual','insumo','accesorio','calzados','prescrita','prescritos','semanas','pendiente','faltas','falto','falta','faltaron','asistieron','produjo','producido','producciones','guias','correo','usuario','usuarios','anterior','pasada','actual','tienda','tiendas'];
+function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+function fix(q){let ch=false;const o=q.split(/\s+/).map(t=>{if(t.length<4||VOC.indexOf(t)>=0||/\d/.test(t))return t;let b=null,bd=9;VOC.forEach(w=>{if(Math.abs(w.length-t.length)>2)return;const d=lev(t,w);if(d<bd){bd=d;b=w;}});if(b&&bd<=(t.length>=7?2:1)){ch=true;return b;}return t;});return ch?o.join(' '):null;}
+function label(q){let it='';if(/prescri|correo/.test(q))it='Prescripciones semanales';else if(/ranking|\btop\b/.test(q))it='Ranking';else if(/falt|asisten/.test(q))it='Faltos / asistencia';else if(/produc|picking|packing/.test(q))it='Producción';else if(/pendient/.test(q))it='Pendientes';
+ let pe='',m=q.match(/semana (?:n[°ro. ]*)?(\d{1,2})\b/);if(m)pe='semana '+(+m[1]);else{const p=parseDate(q);if(p)pe=p.k==='d'?lab(p.f):p.k==='w'?'semana '+labR(p.f,p.t):labR(p.f,p.t);}return (it+(it&&pe?' · ':'')+pe)||q;}
+const yn=c=>'<div class="as-yn" data-q="'+esc(c)+'"><button type="button" data-yes="1">Sí</button><button type="button" data-no="1">No</button></div>';
+function ans(txt){const q=norm(txt).trim().replace(/\bsem\.?\s*(\d)/g,'semana $1'),c=fix(q);
+ if(c&&ans0(c)!==null)return '¿Quisiste decir <b>«'+esc(label(c))+'»</b>?'+yn(c);
+ const r=ans0(txt);if(r!==null)return r;
+ const m=q.match(/semana (?:n[°ro. ]*)?(\d{1,2})\b/);if(m||parseDate(q)){const c2=(m?'produccion semana '+(+m[1]):q+' produccion');return '¿Quisiste decir <b>«'+esc(label(c2))+'»</b>?'+yn(c2);}
+ return 'No encontré esa información en el dashboard. Escribe <b>ayuda</b> para ver qué puedo consultar.';}
 window.__asistente={ans,pend};
 // ---- interfaz ----
 const css=document.createElement('style');css.textContent='#asRoot{position:fixed;right:18px;bottom:18px;z-index:9000;font-family:inherit}#asRoot.hid{display:none}.as-fab{width:64px;height:64px;border-radius:50%;border:3px solid #e31b2a;padding:0;background:#fff;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3);position:relative;overflow:visible}.as-fab img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}.as-bd{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:#e31b2a;color:#fff;font-weight:800;font-size:12px;display:none;align-items:center;justify-content:center;padding:0 5px;border:2px solid #fff}.as-bd.on{display:flex;animation:asp 1.6s infinite}@keyframes asp{50%{transform:scale(1.18)}}'
 +'.as-tip{position:absolute;right:74px;bottom:14px;background:#2d3139;color:#fff;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;white-space:nowrap;display:none;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}.as-tip.on{display:block}'
-+'.as-p{position:absolute;right:0;bottom:78px;width:380px;max-width:calc(100vw - 28px);height:560px;max-height:calc(100vh - 110px);background:#fff;color:#2d3139;border-radius:16px;box-shadow:0 12px 40px rgba(20,30,50,.35);display:none;flex-direction:column;overflow:hidden;border:1px solid #d9e2e8}.as-p.on{display:flex}'
-+'.as-h{display:flex;align-items:center;gap:10px;background:#2d3139;color:#fff;padding:10px 12px}.as-h img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #e31b2a}.as-h b{font-size:15px;display:block}.as-h small{opacity:.75;font-size:11px}.as-h button{margin-left:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}'
-+'.as-m{flex:1;overflow-y:auto;padding:12px;background:#f4f6f8;display:flex;flex-direction:column;gap:9px}.as-b{max-width:94%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.4;overflow-x:auto}.as-b.bot{background:#fff;border:1px solid #e1e7ed;align-self:flex-start;border-top-left-radius:3px}.as-b.me{background:#e31b2a;color:#fff;align-self:flex-end;border-top-right-radius:3px}.as-b small{display:block;color:#7a8896;margin-top:5px;font-size:11px}'
++'.as-p{position:absolute;right:0;bottom:78px;width:470px;max-width:calc(100vw - 28px);height:660px;max-height:calc(100vh - 100px);background:#fff;color:#2d3139;border-radius:16px;box-shadow:0 12px 40px rgba(20,30,50,.35);display:none;flex-direction:column;overflow:hidden;border:1px solid #d9e2e8}.as-p.on{display:flex}'
++'.as-h{display:flex;align-items:center;gap:10px;background:#2d3139;color:#fff;padding:10px 12px}.as-h img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #e31b2a}.as-h b{font-size:15px;display:block}.as-h small{opacity:.75;font-size:11px}.as-h button{margin-left:6px;background:none;border:0;color:#fff;font-size:20px;cursor:pointer}'
++'.as-p.big{width:700px;height:calc(100vh - 100px)}.as-m{flex:1;min-height:0;overflow-y:auto;padding:12px;background:#f4f6f8;display:flex;flex-direction:column;gap:9px}.as-b{flex:0 0 auto;max-width:94%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.4;overflow-x:auto}.as-b.bot{background:#fff;border:1px solid #e1e7ed;align-self:flex-start;border-top-left-radius:3px}.as-b.me{background:#e31b2a;color:#fff;align-self:flex-end;border-top-right-radius:3px}.as-b small{display:block;color:#7a8896;margin-top:5px;font-size:11px}'
 +'.as-t{border-collapse:collapse;margin:6px 0;font-size:12.5px;width:100%}.as-t th{background:#2d3139;color:#fff;padding:4px 6px}.as-t td{border:1px solid #e1e7ed;padding:4px 6px;text-align:center}.as-t tr.tt td{font-weight:800;background:#f1f5f8}'
-+'.as-c{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#fff;border-top:1px solid #e1e7ed}.as-c button{border:1px solid #c9ced6;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;color:#2d3139}.as-c button:hover{background:#2d3139;color:#fff}'
++'.as-yn{display:flex;gap:8px;margin-top:8px}.as-yn button{border:0;border-radius:8px;padding:6px 20px;font-weight:800;cursor:pointer;color:#fff}.as-yn button[data-yes]{background:#1f7a3d}.as-yn button[data-no]{background:#8a94a3}#asBig{margin-left:auto!important;font-size:17px!important}.as-c{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#fff;border-top:1px solid #e1e7ed}.as-c button{border:1px solid #c9ced6;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer;color:#2d3139}.as-c button:hover{background:#2d3139;color:#fff}'
 +'.as-i{display:flex;gap:6px;padding:8px 10px;background:#fff;border-top:1px solid #e1e7ed}.as-i input{flex:1;border:1px solid #c9ced6;border-radius:8px;padding:8px 10px;font-size:14px;color:#2d3139;background:#fff}.as-i button{background:#e31b2a;color:#fff;border:0;border-radius:8px;padding:0 14px;font-weight:800;cursor:pointer}';
 document.head.appendChild(css);
 const root=document.createElement('div');root.id='asRoot';root.className='hid';
-root.innerHTML='<div class="as-p" id="asP"><div class="as-h"><img src="'+AV+'" alt=""><div><b>Asistente WMS</b><small>Responde con los datos del dashboard</small></div><button type="button" id="asX" title="Cerrar">×</button></div><div class="as-m" id="asM"></div><div class="as-c" id="asC"></div><div class="as-i"><input id="asIn" placeholder="Pregunta algo… (ej: producción de ayer)" autocomplete="off"><button type="button" id="asSend">➤</button></div></div><div class="as-tip" id="asTip"></div><button type="button" class="as-fab" id="asFab" title="Asistente"><img src="'+AV+'" alt=""><span class="as-bd" id="asBd"></span></button>';
+root.innerHTML='<div class="as-p" id="asP"><div class="as-h"><img src="'+AV+'" alt=""><div><b>Asistente WMS</b><small>Responde con los datos del dashboard</small></div><button type="button" id="asBig" title="Agrandar / reducir">⤢</button><button type="button" id="asX" title="Cerrar">×</button></div><div class="as-m" id="asM"></div><div class="as-c" id="asC"></div><div class="as-i"><input id="asIn" placeholder="Pregunta algo… (ej: producción de ayer)" autocomplete="off"><button type="button" id="asSend">➤</button></div></div><div class="as-tip" id="asTip"></div><button type="button" class="as-fab" id="asFab" title="Asistente"><img src="'+AV+'" alt=""><span class="as-bd" id="asBd"></span></button>';
 document.body.appendChild(root);
 const G=id=>document.getElementById(id);let greeted=false;
-const CH=[['📋 Pendientes','pendientes'],['Producción de ayer','producción de ayer'],['Faltos de hoy','faltos de hoy'],['Faltos de la semana','faltos de la semana'],['Ranking del mes','ranking del mes'],['Ayuda','ayuda']];
+const CH=[['📋 Pendientes','pendientes'],['Prescripciones','prescripciones de la semana'],['Producción de ayer','producción de ayer'],['Faltos de hoy','faltos de hoy'],['Faltos de la semana','faltos de la semana'],['Ranking del mes','ranking del mes'],['Ayuda','ayuda']];
 G('asC').innerHTML=CH.map(c=>'<button type="button" data-q="'+c[1]+'">'+c[0]+'</button>').join('');
 function say(h,me){const d=document.createElement('div');d.className='as-b '+(me?'me':'bot');d.innerHTML=me?esc(h):h;G('asM').appendChild(d);G('asM').scrollTop=G('asM').scrollHeight;}
 function ask(t){if(!String(t).trim())return;say(t,true);let r;try{r=ans(t);}catch(e){r='Ocurrió un error al consultar: '+esc(e.message);}say(r);}
 function open(on){G('asP').classList.toggle('on',on);G('asTip').classList.remove('on');if(on&&!greeted){greeted=true;say('Hola 👋 Soy el asistente del dashboard. Pregúntame lo que necesites; escribe <b>ayuda</b> para ver ejemplos.');}if(on)setTimeout(()=>G('asIn').focus(),50);}
 
 function vis(){const on=getComputedStyle(dash).display!=='none';root.classList.toggle('hid',!on);}
-G('asFab').addEventListener('click',()=>open(!G('asP').classList.contains('on')));G('asTip').addEventListener('click',()=>open(true));G('asX').addEventListener('click',()=>open(false));
+G('asFab').addEventListener('click',()=>open(!G('asP').classList.contains('on')));G('asTip').addEventListener('click',()=>open(true));G('asX').addEventListener('click',()=>open(false));G('asBig').addEventListener('click',()=>{G('asP').classList.toggle('big');G('asM').scrollTop=G('asM').scrollHeight;});
+G('asM').addEventListener('click',e=>{const b=e.target.closest('.as-yn button');if(!b)return;const w=b.parentNode,q=w.dataset.q;if(b.dataset.yes!=null){w.innerHTML='<small>✔ Sí</small>';let r;try{r=ans0(q);}catch(x){r='Error: '+esc(x.message);}say(r||'No pude armar esa respuesta.');}else{w.innerHTML='<small>✕ No · pregunta omitida</small>';}});
 G('asSend').addEventListener('click',()=>{const i=G('asIn');ask(i.value);i.value='';});G('asIn').addEventListener('keydown',e=>{if(e.key==='Enter'){ask(e.target.value);e.target.value='';}});
 G('asC').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.dataset.q);});
 vis();setInterval(vis,30000);
