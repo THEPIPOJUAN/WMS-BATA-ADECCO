@@ -9156,6 +9156,7 @@ async function calc(F,dates,getPW,rows,PR){
     let tt=iso(utc(t));prodList(rows,'PICKING',photo,t).forEach(p=>CATS.concat(['OTROS']).forEach(k=>{c[k]-=p.cat[k]||0;}));return {t,cat:c,tot:sumO(c)};});
   return {F,cur,mon,photo,prev,base,presc,tot,lastDay,pick,pack,evo,unk,npresc:PL.length};
 }
+window.__rpModel=F=>calc(F,window.__pendDates?window.__pendDates():[],k=>window.__pendSnap(k),(typeof DATA!=='undefined'&&Array.isArray(DATA))?DATA:[],window.PRESC||[]);
 // ---- observaciones (editables) ----
 const OK='rp_obs';let OBS={};try{OBS=JSON.parse(localStorage.getItem(OK)||'{}')||{};}catch(e){}
 const obsSave=()=>{try{localStorage.setItem(OK,JSON.stringify(OBS));}catch(e){}};
@@ -9547,6 +9548,7 @@ function parseDate(q){const t=today();let m;
  if(/semana pasada|semana anterior/.test(q)){const m0=addDays(monOf(t),-7);return {k:'w',f:m0,t:addDays(m0,6)};}
  if((m=q.match(/semana (?:n[°ro. ]*)?(\d{1,2})\b/))){const y=+t.slice(0,4),j=addDays(y+'-01-04',0),m1=addDays(monOf(j),7*(+m[1]-1));return {k:'w',f:m1,t:addDays(m1,6)};}
  if(/semana/.test(q)){const m0=monOf(t);return {k:'w',f:m0,t:addDays(m0,6)};}
+ if((m=q.match(/\bmes (?:n[°ro. ]*)?(\d{1,2})\b/))&&+m[1]>=1&&+m[1]<=12){const i=+m[1]-1,y=+t.slice(0,4)-(i>+t.slice(5,7)-1?1:0);return {k:'m',f:y+'-'+pad(i+1)+'-01',t:isoL(new Date(y,i+1,0))};}
  for(let i=0;i<12;i++)if(new RegExp('\\b'+MES[i]+'\\b').test(q)){const y=+t.slice(0,4)-(i>+t.slice(5,7)-1?1:0),f=y+'-'+pad(i+1)+'-01',l=isoL(new Date(y,i+1,0));return {k:'m',f,t:l};}
  if(/\bmes\b/.test(q))return {k:'m',f:t.slice(0,7)+'-01',t};
  for(let i=0;i<7;i++)if(new RegExp('\\b'+WD[i]+'\\b').test(q)){let d=t;while(dow(d)!==i)d=addDays(d,-1);if(/pasado/.test(q)&&d===t)d=addDays(d,-7);return {k:'d',f:d};}
@@ -9560,7 +9562,7 @@ function findPerson(q){const L=people();if(!L.length)return null;const w=q.split
   if(s>bs){bs=s;best=r;}});return bs>=2?best:null;}
 // ---- respuestas ----
 function rango(q,def){const p=parseDate(q);if(!p)return def;return p.k==='d'?{f:p.f,t:p.f,k:'d'}:{f:p.f,t:p.t,k:p.k};}
-function ansProd(q,per){const t=today(),r=rango(q,{f:t,t:t,k:'d'});if(r.t>t)r.t=t;const only=per?pCode(per):null;return tblProd(r.f,r.t,only,per?pName(per):'');}
+function ansProd(q,per){const t=today(),pd=parseDate(q);if(per&&!pd)return userView(per);const r=rango(q,{f:t,t:t,k:'d'});if(r.t>t)r.t=t;const only=per?pCode(per):null;return tblProd(r.f,r.t,only,per?pName(per):'')+(per?'':opsLine(r.f,r.t));}
 function ansAsis(q,per){const t=today(),r=rango(q,{f:t,t:t,k:'d'}),dias=[];for(let d=r.f;d<=r.t&&d<=t;d=addDays(d,1)){if(dow(d)===0&&r.k!=='d'){const A=asisDia(d,per);if(A.pres+A.fal.length+A.oth===0)continue;}dias.push(d);}
  if(!dias.length)return 'Ese período aún no tiene días para revisar.';const who=per?pName(per)+' · ':'';
  if(dias.length===1){const d=dias[0],A=asisDia(d,per);if(A.sin===A.n)return '<b>'+who+lab(d)+'</b><br>Todavía no se llenó la asistencia de ese día.';
@@ -9583,14 +9585,16 @@ function pend(){const t=today(),out=[];if(!people().length&&!rowsD().length)retu
  return out;}
 function ansPend(){const P=pend();if(!P)return 'Los datos aún se están cargando. Intenta en unos segundos.';const bad=P.filter(x=>x.w);
  return '<b>Pendientes · '+lab(today())+'</b><br>'+(bad.length?bad.map(x=>'⚠️ '+x.t).join('<br>')+(P.length>bad.length?'<br><small>'+(P.length-bad.length)+' punto(s) al día.</small>':''):'✅ Todo al día: '+P.length+' punto(s) revisados.');}
-const AYUDA='Puedo responder con lo que hay en el dashboard:<br>• <b>Pendientes</b> (asistencia, producción de ayer, olas)<br>• <b>Producción de ayer / hoy / lunes / 10/12 / esta semana / este mes</b> (picking y packing, calzado, accesorios, soli, pre pack)<br>• <b>Faltos de hoy / de la semana / de la semana 50</b><br>• <b>Asistencia de ayer</b><br>• <b>Prescripciones de la semana 50</b> (o de ayer, del mes)<br>• <b>Ranking del mes</b> o <b>ranking packing</b><br>• Por persona: <b>producción de ayer de JPEREZ</b>, <b>faltas de la semana de Pérez Juan</b>';
-function ans0(txt){const q=norm(txt).trim().replace(/\bsem\.?\s*(\d)/g,'semana $1');if(!q)return '';
+const AYUDA='Puedo responder con lo que hay en el dashboard:<br>• <b>Producción de JPEREZ</b>: su última semana por día, total del mes y su puesto en el ranking<br>• <b>Producción de ayer / semana 50 / mes</b>: incluye operarios con ≥70% de horas (el día o el promedio)<br>• <b>Pendiente de hoy / semana 50 / mes</b> (foto del REPORTE DE PENDIENTES)<br>• <b>Asistencia de hoy / semana 50 / mes noviembre</b> (resumen y promedios)<br>• <b>Pendientes</b> (asistencia, producción de ayer, olas)<br>• <b>Producción de ayer / hoy / lunes / 10/12 / esta semana / este mes</b> (picking y packing, calzado, accesorios, soli, pre pack)<br>• <b>Faltos de hoy / de la semana / de la semana 50</b><br>• <b>Asistencia de ayer</b><br>• <b>Prescripciones de la semana 50</b> (o de ayer, del mes)<br>• <b>Ranking del mes</b> o <b>ranking packing</b><br>• Por persona: <b>producción de ayer de JPEREZ</b>, <b>faltas de la semana de Pérez Juan</b>';
+function ans0(txt,probe){Object.keys(rcache).forEach(k=>{delete rcache[k];});const q=norm(txt).trim().replace(/\bsem\.?\s*(\d)/g,'semana $1');if(!q)return '';
  if(/^(hola|buenas|buenos dias|buenas tardes|hey)\b/.test(q)&&q.length<20)return 'Hola 👋 ¿En qué te ayudo? Escribe <b>ayuda</b> para ver qué puedo consultar.';
  if(/\bayuda\b|que puedes|que sabes|como funciona/.test(q))return AYUDA;
+ if(/pendient/.test(q)&&!/tarea|que (me )?falta|falta (llenar|cargar|subir)|por hacer|recordatorio/.test(q)&&(parseDate(q)||/reporte|foto|cantidad|cuanto|unidades|\bmes\b|semana|fecha/.test(q)))return probe?'ok':ansPendRep(q);
  if(/pendient|tareas|que (me )?falta|falta (llenar|cargar|subir)|por hacer|recordatorio/.test(q))return ansPend();
  const per=findPerson(q);
  if(/ranking|\btop\b|mejores|mejor |efectiv/.test(q))return ansRank(q);
  if(/prescri|correo|guias?\b/.test(q))return ansPresc(q);
+ if(/asistencia|asistieron|asistio/.test(q)&&!/produc|falto|faltos|faltas|falta\b|faltaron/.test(q))return ansAsisRes(q,per);
  if(/falt|inasist|asistencia|asistieron|asistio|tardanza/.test(q)&&!/produc/.test(q))return ansAsis(q,per);
  if(/produc|picking|packing|unidades|cuant|calzado|accesorio|soli\b|pre pack|prepack|insumo|proyecc|meta|cumpl/.test(q))return ansProd(q,per);
  if(per)return ansProd(q,per);
@@ -9614,6 +9618,56 @@ function ansPresc(q){const A=presAll();if(!A.length)return 'No hay prescripcione
   +days.map(d=>{const R=L.filter(r=>r.d===d);return '<tr><td style="text-align:left">'+lab(d)+'</td>'+cs.map(c=>'<td>'+f0(sum(R,c))+'</td>').join('')+'<td><b>'+f0(sum(R))+'</b></td></tr>';}).join('')
   +'<tr class="tt"><td>TOTAL</td>'+cs.map(c=>'<td>'+f0(sum(L,c))+'</td>').join('')+'<td>'+f0(sum(L))+'</td></tr></table>'
   +'Guías: <b>'+f0(new Set(L.map(r=>r.guia)).size)+'</b> · Tiendas: <b>'+f0(new Set(L.map(r=>r.tienda)).size)+'</b><br>'+Object.keys(z).map(k=>esc(k)+': <b>'+f0(z[k])+'</b>').join(' · ')+'<small>Datos del módulo PRESCRIPCIONES SEMANALES (semana de atención; el correo del viernes pasa a la semana siguiente).</small>';}
+
+// ---- operarios con >=70% de horas (misma regla del Reporte semanal: 7,5 h; sábado/domingo media jornada) ----
+const rcache={};
+function repOf(tx,iso){const X=window.WMSX;if(!X||!X._buildReport||!X._isoWeekOf)return null;let w;try{w=X._isoWeekOf(iso);}catch(e){return null;}const k=tx+'|'+w.year+'|'+w.week;if(k in rcache)return rcache[k];let r=null;try{r=X._buildReport(X._normRows(),{year:w.year,week:w.week,transaccion:tx});}catch(e){}return (rcache[k]=(r&&r.nRows)?r:null);}
+function opsRange(tx,f,t){const out=[];for(let m=monOf(f);m<=t;m=addDays(m,7)){const r=repOf(tx,m);if(!r)continue;const tb=(r.tables||[]).find(x=>x.general)||(r.tables||[])[0];if(!tb||!tb.pv)continue;const US=tb.pv.users||[];(r.days||[]).forEach(d=>{if(d<f||d>t)return;const w=dow(d),ef=7.5*((w===6||w===0)?0.5:1);if(!US.some(u=>(u.by[d]||0)>0))return;out.push({d,n:US.filter(u=>(u.by[d]||0)>0&&((u.hrsBy&&u.hrsBy[d])||0)>=0.7*ef).length});});}return out;}
+function opsLine(f,t){const P=opsRange('PICKING',f,t),K=opsRange('PACKING',f,t);if(!P.length&&!K.length)return '';const sg=f===t,av=a=>a.length?Math.round(a.reduce((s,x)=>s+x.n,0)/a.length):0;
+ const det=a=>a.map(x=>DN[dow(x.d)]+' '+x.n).join(', ');
+ return '<div style="margin-top:6px"><b>Operarios con ≥ 70% de horas'+(sg?'':' · promedio diario')+'</b><br>PICKING <b>'+(sg?(P[0]?P[0].n:0):av(P))+'</b> · PACKING <b>'+(sg?(K[0]?K[0].n:0):av(K))+'</b>'+(sg?'':'<small>Promedio sobre los días con producción (Picking '+P.length+' · Packing '+K.length+').'+((P.length<=7&&K.length<=7)?'<br>Picking: '+det(P)+'<br>Packing: '+det(K):'')+'</small>')+'</div>';}
+// ---- producción por usuario: última semana + total del mes + ranking ----
+function rankData(op,f,t){const PJ=window.__projUsuarios?window.__projUsuarios(f,t):{},A={};rowsD().forEach(x=>{if(!x.d||x.d<f||x.d>t||(x.op||'PICKING')!==op)return;const c=catP(x.k);if(!c||c==='INSUMO')return;const k=U(x);A[k]=(A[k]||0)+(Number(x.n)||0);});return Object.keys(PJ).map(k=>({k,n:PJ[k].nombre||k,p:A[k]||0,y:PJ[k][op].tot})).filter(x=>x.y>0&&x.p>0).map(x=>({...x,e:x.p/x.y}));}
+function userView(per){const code=pCode(per),nm=pName(per),ld=lastData()||today(),wf=monOf(ld),mf=ld.slice(0,7)+'-01',mt=isoL(new Date(+ld.slice(0,4),+ld.slice(5,7),0));
+ const days=[];for(let i=0;i<7;i++){const d=addDays(wf,i);if(d<=ld)days.push(d);}
+ const R=days.map(d=>({d,a:agg(d,d,code)})).filter(x=>dow(x.d)!==0||x.a.PICKING.tot||x.a.PACKING.tot);const M=agg(mf,mt,code);
+ let tp=0,tk=0;R.forEach(x=>{tp+=x.a.PICKING.tot;tk+=x.a.PACKING.tot;});
+ let h='<b>'+esc(nm)+'</b> <small style="display:inline">('+esc(code)+')</small><br><b>Última semana · '+labR(wf,addDays(wf,6))+'</b><table class="as-t"><tr><th>Día</th><th>PICKING</th><th>PACKING</th></tr>'
+  +R.map(x=>'<tr><td style="text-align:left">'+lab(x.d)+'</td><td>'+(x.a.PICKING.tot?f0(x.a.PICKING.tot):'-')+'</td><td>'+(x.a.PACKING.tot?f0(x.a.PACKING.tot):'-')+'</td></tr>').join('')
+  +'<tr class="tt"><td>Semana</td><td>'+f0(tp)+'</td><td>'+f0(tk)+'</td></tr></table>'
+  +'<b>Mes '+MES[+ld.slice(5,7)-1]+' '+ld.slice(0,4)+'</b> (hasta '+lab(ld)+'): PICKING <b>'+f0(M.PICKING.tot)+'</b> · PACKING <b>'+f0(M.PACKING.tot)+'</b><br><b>Ranking del mes</b>';
+ let any=false;['PICKING','PACKING'].forEach(op=>{if(!M[op].tot)return;any=true;const L=rankData(op,mf,mt),E=L.slice().sort((a,b)=>b.e-a.e),Q=L.slice().sort((a,b)=>b.p-a.p),ie=E.findIndex(x=>x.k===code),iq=Q.findIndex(x=>x.k===code);
+  h+='<br>'+op+': '+(ie>=0?'<b>#'+(ie+1)+'</b> de '+L.length+' por % efectivo ('+Math.round(E[ie].e*100)+'%) · <b>#'+(iq+1)+'</b> por cantidad':'sin ranking (falta proyección o producción)');});
+ if(!any)h+='<br>Sin producción en el mes.';
+ return h+'<small>Cantidades sin insumos; PRE PACK en unidades.</small>';}
+// ---- REPORTE DE PENDIENTES: foto por fecha, semana (inicial y final) o mes (detalle por semana) ----
+const PCK=['CALZADO','ACCESORIO','INSUMO','OTROS'],pTot=c=>PCK.reduce((q,k)=>q+(c[k]||0),0),cDiff=(a,b)=>{const o={};PCK.forEach(k=>{o[k]=(a[k]||0)-(b[k]||0);});return o;},cSum=L=>{const o={};PCK.forEach(k=>{o[k]=L.reduce((q,c)=>q+(c[k]||0),0);});return o;};
+function pTable(rows){const oth=rows.some(r=>r.c.OTROS),cs=PCK.filter(k=>k!=='OTROS'||oth);return '<table class="as-t"><tr><th></th>'+cs.map(k=>'<th>'+k+'</th>').join('')+'<th>TOTAL</th></tr>'+rows.map(r=>'<tr'+(r.b?' class="tt"':'')+'><td style="text-align:left">'+r.l+'</td>'+cs.map(k=>'<td>'+f0(r.c[k]||0)+'</td>').join('')+'<td><b>'+f0(pTot(r.c))+'</b></td></tr>').join('')+'</table>';}
+async function pendAt(F){const M=await window.__rpModel(F);if(!M||M.err)return {err:(M&&M.err)||'sin datos'};return {M,e:M.evo[M.evo.length-1]};}
+async function ansPendRep(q){if(!window.__rpModel||!window.__pendDates)return 'El REPORTE DE PENDIENTES aún no está disponible.';const D=window.__pendDates();if(!D.length)return 'No hay Corridas de Olas cargadas en el REPORTE DE PENDIENTES.';
+ const t=today(),p=parseDate(q)||{k:'d',f:t},ult=D[D.length-1];
+ if(p.k==='d'){const c=D.filter(d=>d<=p.f),F=c.length?c[c.length-1]:null;if(!F)return 'No hay corrida de olas hasta el '+lab(p.f)+'. La primera foto es del '+lab(D[0])+'.';
+  const r=await pendAt(F);if(r.err)return esc(r.err);const M=r.M,pre=cSum(M.presc.map(x=>x.cat));
+  return '<b>Pendiente · foto del '+lab(F)+'</b> (semana '+M.cur+')'+(F!==p.f?'<br><small>No hay corrida del '+lab(p.f)+'; se usa la más reciente.</small>':'')
+   +pTable([{l:'Semanas anteriores',c:M.base},{l:'Prescrito sem '+M.cur+' (hasta el corte)',c:pre},{l:'Atendido desde la foto',c:cDiff(M.tot,r.e.cat)},{l:'PENDIENTE al corte',c:r.e.cat,b:1}])+'<small>Foto base del lunes: '+lab(M.photo)+'. Datos del REPORTE DE PENDIENTES.</small>';}
+ const cs=D.filter(d=>d>=p.f&&d<=p.t);if(!cs.length)return 'No hay cortes de olas entre '+labR(p.f,p.t)+'. El último corte es del '+lab(ult)+'.';
+ if(p.k==='w'){const a=cs[0],b=cs[cs.length-1],ra=await pendAt(a),rb=a===b?ra:await pendAt(b);if(ra.err||rb.err)return esc(ra.err||rb.err);
+  return '<b>Pendiente · semana '+isoW(p.f).w+'</b> ('+labR(p.f,p.t)+')'+pTable([{l:'Inicial · '+lab(a),c:ra.e.cat},{l:'Final · '+lab(b),c:rb.e.cat},{l:'Variación',c:cDiff(rb.e.cat,ra.e.cat),b:1}])+'<small>'+(a===b?'Solo hay un corte en la semana. ':'')+'Variación negativa = se redujo el pendiente.</small>';}
+ const G={};cs.forEach(d=>{const m=monOf(d);(G[m]=G[m]||[]).push(d);});const ks=Object.keys(G).sort(),W=[];
+ for(const m of ks){const a=G[m][0],b=G[m][G[m].length-1],ra=await pendAt(a),rb=a===b?ra:await pendAt(b);if(ra.err||rb.err)return esc(ra.err||rb.err);W.push({w:isoW(m).w,a,b,ca:ra.e.cat,cb:rb.e.cat});}
+ const first=W[0],last=W[W.length-1];
+ return '<b>Pendiente · '+MES[+p.f.slice(5,7)-1]+' '+p.f.slice(0,4)+'</b><table class="as-t"><tr><th>Semana</th><th>Inicial</th><th>Final</th><th>Variación</th></tr>'+W.map(x=>'<tr><td>'+x.w+'</td><td>'+lab(x.a)+'<br><b>'+f0(pTot(x.ca))+'</b></td><td>'+lab(x.b)+'<br><b>'+f0(pTot(x.cb))+'</b></td><td><b>'+f0(pTot(x.cb)-pTot(x.ca))+'</b></td></tr>').join('')+'</table>'
+  +pTable([{l:'Inicial mes · '+lab(first.a),c:first.ca},{l:'Final mes · '+lab(last.b),c:last.cb},{l:'Variación',c:cDiff(last.cb,first.ca),b:1}])+'<small>Variación negativa = se redujo el pendiente.</small>';}
+// ---- asistencia: promedio por semana / mes ----
+function ansAsisRes(q,per){const t=today(),r=rango(q,{f:t,t:t,k:'d'});if(r.k==='d'||per)return ansAsis(q,per);const to=r.t<t?r.t:t,dias=[];
+ for(let d=r.f;d<=to;d=addDays(d,1)){const A=asisDia(d);if(A.pres+A.fal.length+A.oth===0)continue;dias.push({d,A});}
+ if(!dias.length)return 'No hay asistencia llenada en '+labR(r.f,to)+'.';
+ const av=a=>Math.round(a.reduce((x,y)=>x+y,0)/a.length),N=dias[0].A.n,pr=av(dias.map(x=>x.A.pres)),fa=av(dias.map(x=>x.A.fal.length)),ot=av(dias.map(x=>x.A.oth));
+ const tit=r.k==='w'?'semana '+isoW(r.f).w+' ('+labR(r.f,r.t)+')':MES[+r.f.slice(5,7)-1]+' '+r.f.slice(0,4);
+ let h='<b>Asistencia · '+tit+'</b><br>Promedio diario: asistieron <b>'+pr+'</b> de '+N+' (<b>'+Math.round(dias.reduce((q,x)=>q+x.A.pres,0)/dias.reduce((q,x)=>q+x.A.n,0)*100)+'%</b>) · faltaron <b>'+fa+'</b>'+(ot?' · otros (DM/permisos) '+ot:'')+'<small>Sobre '+dias.length+' día(s) con asistencia llenada.</small>';
+ if(r.k==='w')h+='<table class="as-t"><tr><th>Día</th><th>Asistieron</th><th>Faltaron</th><th>Otros</th><th>%</th></tr>'+dias.map(x=>'<tr><td style="text-align:left">'+lab(x.d)+'</td><td>'+x.A.pres+'</td><td>'+x.A.fal.length+'</td><td>'+x.A.oth+'</td><td>'+Math.round(x.A.pres/x.A.n*100)+'%</td></tr>').join('')+'</table>';
+ else{const G={};dias.forEach(x=>{const m=monOf(x.d);(G[m]=G[m]||[]).push(x);});h+='<table class="as-t"><tr><th>Semana</th><th>Días</th><th>Prom. asistieron</th><th>Prom. faltaron</th><th>%</th></tr>'+Object.keys(G).sort().map(m=>{const L=G[m],p2=av(L.map(x=>x.A.pres));return '<tr><td>'+isoW(m).w+'</td><td>'+L.length+'</td><td>'+p2+'</td><td>'+av(L.map(x=>x.A.fal.length))+'</td><td>'+Math.round(L.reduce((q,x)=>q+x.A.pres,0)/L.reduce((q,x)=>q+x.A.n,0)*100)+'%</td></tr>';}).join('')+'</table>';}
+ return h;}
 // ---- no entendió: sugerir con Sí / No ----
 const VOC=['prescripciones','prescripcion','prescrito','semana','produccion','pendientes','ranking','faltos','asistencia','picking','packing','calzado','accesorios','insumos','ayer','anteayer','proyeccion','mensual','insumo','accesorio','calzados','prescrita','prescritos','semanas','pendiente','faltas','falto','falta','faltaron','asistieron','produjo','producido','producciones','guias','correo','usuario','usuarios','anterior','pasada','actual','tienda','tiendas'];
 function lev(a,b){const d=[];for(let i=0;i<=a.length;i++){d[i]=[i];}for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
@@ -9622,7 +9676,7 @@ function label(q){let it='';if(/prescri|correo/.test(q))it='Prescripciones seman
  let pe='',m=q.match(/semana (?:n[°ro. ]*)?(\d{1,2})\b/);if(m)pe='semana '+(+m[1]);else{const p=parseDate(q);if(p)pe=p.k==='d'?lab(p.f):p.k==='w'?'semana '+labR(p.f,p.t):labR(p.f,p.t);}return (it+(it&&pe?' · ':'')+pe)||q;}
 const yn=c=>'<div class="as-yn" data-q="'+esc(c)+'"><button type="button" data-yes="1">Sí</button><button type="button" data-no="1">No</button></div>';
 function ans(txt){const q=norm(txt).trim().replace(/\bsem\.?\s*(\d)/g,'semana $1'),c=fix(q);
- if(c&&ans0(c)!==null)return '¿Quisiste decir <b>«'+esc(label(c))+'»</b>?'+yn(c);
+ if(c&&ans0(c,1)!==null)return '¿Quisiste decir <b>«'+esc(label(c))+'»</b>?'+yn(c);
  const r=ans0(txt);if(r!==null)return r;
  const m=q.match(/semana (?:n[°ro. ]*)?(\d{1,2})\b/);if(m||parseDate(q)){const c2=(m?'produccion semana '+(+m[1]):q+' produccion');return '¿Quisiste decir <b>«'+esc(label(c2))+'»</b>?'+yn(c2);}
  return 'No encontré esa información en el dashboard. Escribe <b>ayuda</b> para ver qué puedo consultar.';}
@@ -9641,15 +9695,16 @@ const root=document.createElement('div');root.id='asRoot';root.className='hid';
 root.innerHTML='<div class="as-p" id="asP"><div class="as-h"><img src="'+AV+'" alt=""><div><b>Asistente WMS</b><small>Responde con los datos del dashboard</small></div><button type="button" id="asBig" title="Agrandar / reducir">⤢</button><button type="button" id="asX" title="Cerrar">×</button></div><div class="as-m" id="asM"></div><div class="as-c" id="asC"></div><div class="as-i"><input id="asIn" placeholder="Pregunta algo… (ej: producción de ayer)" autocomplete="off"><button type="button" id="asSend">➤</button></div></div><div class="as-tip" id="asTip"></div><button type="button" class="as-fab" id="asFab" title="Asistente"><img src="'+AV+'" alt=""><span class="as-bd" id="asBd"></span></button>';
 document.body.appendChild(root);
 const G=id=>document.getElementById(id);let greeted=false;
-const CH=[['📋 Pendientes','pendientes'],['Prescripciones','prescripciones de la semana'],['Producción de ayer','producción de ayer'],['Faltos de hoy','faltos de hoy'],['Faltos de la semana','faltos de la semana'],['Ranking del mes','ranking del mes'],['Ayuda','ayuda']];
+const CH=[['📋 Tareas del día','tareas pendientes'],['Pendiente de hoy','pendiente de hoy'],['Prescripciones','prescripciones de la semana'],['Asistencia de hoy','asistencia de hoy'],['Producción de ayer','producción de ayer'],['Faltos de hoy','faltos de hoy'],['Faltos de la semana','faltos de la semana'],['Ranking del mes','ranking del mes'],['Ayuda','ayuda']];
 G('asC').innerHTML=CH.map(c=>'<button type="button" data-q="'+c[1]+'">'+c[0]+'</button>').join('');
-function say(h,me){const d=document.createElement('div');d.className='as-b '+(me?'me':'bot');d.innerHTML=me?esc(h):h;G('asM').appendChild(d);G('asM').scrollTop=G('asM').scrollHeight;}
-function ask(t){if(!String(t).trim())return;say(t,true);let r;try{r=ans(t);}catch(e){r='Ocurrió un error al consultar: '+esc(e.message);}say(r);}
+function say(h,me){const d=document.createElement('div');d.className='as-b '+(me?'me':'bot');d.innerHTML=me?esc(h):h;G('asM').appendChild(d);G('asM').scrollTop=G('asM').scrollHeight;return d;}
+function put(r){if(r&&typeof r.then==='function'){const b=say('⏳ Consultando…');r.then(h=>{b.innerHTML=h;G('asM').scrollTop=G('asM').scrollHeight;}).catch(e=>{b.innerHTML='Error al consultar: '+esc(e.message);});}else say(r);}
+function ask(t){if(!String(t).trim())return;say(t,true);let r;try{r=ans(t);}catch(e){r='Ocurrió un error al consultar: '+esc(e.message);}put(r);}
 function open(on){G('asP').classList.toggle('on',on);G('asTip').classList.remove('on');if(on&&!greeted){greeted=true;say('Hola 👋 Soy el asistente del dashboard. Pregúntame lo que necesites; escribe <b>ayuda</b> para ver ejemplos.');}if(on)setTimeout(()=>G('asIn').focus(),50);}
 
 function vis(){const on=getComputedStyle(dash).display!=='none';root.classList.toggle('hid',!on);}
 G('asFab').addEventListener('click',()=>open(!G('asP').classList.contains('on')));G('asTip').addEventListener('click',()=>open(true));G('asX').addEventListener('click',()=>open(false));G('asBig').addEventListener('click',()=>{G('asP').classList.toggle('big');G('asM').scrollTop=G('asM').scrollHeight;});
-G('asM').addEventListener('click',e=>{const b=e.target.closest('.as-yn button');if(!b)return;const w=b.parentNode,q=w.dataset.q;if(b.dataset.yes!=null){w.innerHTML='<small>✔ Sí</small>';let r;try{r=ans0(q);}catch(x){r='Error: '+esc(x.message);}say(r||'No pude armar esa respuesta.');}else{w.innerHTML='<small>✕ No · pregunta omitida</small>';}});
+G('asM').addEventListener('click',e=>{const b=e.target.closest('.as-yn button');if(!b)return;const w=b.parentNode,q=w.dataset.q;if(b.dataset.yes!=null){w.innerHTML='<small>✔ Sí</small>';let r;try{r=ans0(q);}catch(x){r='Error: '+esc(x.message);}put(r||'No pude armar esa respuesta.');}else{w.innerHTML='<small>✕ No · pregunta omitida</small>';}});
 G('asSend').addEventListener('click',()=>{const i=G('asIn');ask(i.value);i.value='';});G('asIn').addEventListener('keydown',e=>{if(e.key==='Enter'){ask(e.target.value);e.target.value='';}});
 G('asC').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.dataset.q);});
 vis();setInterval(vis,30000);
