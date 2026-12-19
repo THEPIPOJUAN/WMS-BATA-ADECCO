@@ -2233,7 +2233,7 @@ body.gate-on #authBar{display:none!important}
     <div id="view-pendtienda" class="viewsection">
       <section class="opsum"><div class="h">PENDIENTE POR TIENDA</div>
         <div class="mod-note">Pendiente por tienda, pedido y SKU. <b>Cant. solicitada</b>, <b>atendida</b>, semana, fecha de correo, zona y ruta salen de la <b>Corrida de Olas</b> (PEND-STOCK-RUTA); la <b>Cant. asignada</b> sale de la <b>PLANT_DE_ASIGNACION</b> cargada en REPORTE GENERAL (cruce por N° de pedido + SKU). Cada cantidad va <b>sin convertir</b> y <b>convertida</b> (Conv: Pre Pack × cantidad del SKU). <b>Preparado</b> sale de CARTONES (REPORTE GENERAL) y suma todo lo ya atendido: lo embalado más lo que falta embalar. <b>Acción</b>: «EN OLAS» si tiene unidades asignadas; si no, indica si hay stock en activo, en buffer o sin stock en activo, y <b>Nivel + Buffer</b> dice dónde está el stock (como en la Corrida de Olas). <b>⬇ Excel INICIO DE DÍA</b> baja el documento con las hojas PENDIENTE (con filtro, en olas y en cartones), EN OLAS y EN CARTONES, sin la columna union. <b>⬇ Excel detalle</b> baja 3 hojas: lo filtrado (pantalla), todo, y lo pendiente por embalar.</div>
-        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Corrida</b><select id="ptFecha" class="pdetsel"></select><span style="position:relative;display:inline-block"><button class="btn" id="ptCalBtn" type="button">📅 Calendario</button><div class="pp-cal" id="ptCal"></div></span><button class="btn" id="ptReload" type="button">↻ Actualizar</button><button class="btn" id="ptXls2" type="button" title="Hojas PENDIENTE, EN OLAS y EN CARTONES (sin columna union)">⬇ Excel INICIO DE DÍA</button><label style="font-size:13px"><input type="checkbox" id="ptAllLines"> Incluir líneas sin movimiento</label><button class="btn" id="ptXls" type="button" title="Filtrado (pantalla), Todo y Pendiente por embalar">⬇ Excel detalle</button></div>
+        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Corrida</b><select id="ptFecha" class="pdetsel"></select><span style="position:relative;display:inline-block"><button class="btn" id="ptCalBtn" type="button">📅 Calendario</button><div class="pp-cal" id="ptCal"></div></span><button class="btn" id="ptReload" type="button">↻ Actualizar</button><button class="btn" id="ptPub" type="button" title="Sube este reporte a la nube para verlo desde cualquier PC (pide la contraseña de carga)">☁ Publicar en la nube</button><button class="btn" id="ptCloudLoad" type="button" title="Abre la copia publicada en la nube">☁ Usar copia de la nube</button><span id="ptCloud" style="font-size:12px;color:#5b6b7c"></span><button class="btn" id="ptXls2" type="button" title="Hojas PENDIENTE, EN OLAS y EN CARTONES (sin columna union)">⬇ Excel INICIO DE DÍA</button><label style="font-size:13px"><input type="checkbox" id="ptAllLines"> Incluir líneas sin movimiento</label><button class="btn" id="ptXls" type="button" title="Filtrado (pantalla), Todo y Pendiente por embalar">⬇ Excel detalle</button></div>
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><select id="ptZona" class="pdetsel"><option value="">Zona: todas</option><option>LIMA</option><option>PROVINCIA</option></select><select id="ptRuta" class="pdetsel"><option value="">Ruta: todas</option></select><select id="ptSem" class="pdetsel"><option value="">Semana: todas</option></select><select id="ptAcc" class="pdetsel"><option value="">Acción: todas</option></select><select id="ptPri" class="pdetsel"><option value="">Prioridad: todas</option></select><input id="ptQ" class="mod-search" placeholder="Buscar tienda, código, pedido o SKU…" autocomplete="off" style="min-width:260px"><label><input type="checkbox" id="ptSolo" checked> Solo con pendiente</label><button class="btn on" id="ptVD" type="button">Detalle</button><button class="btn" id="ptVT" type="button">Por tienda</button></div>
         <div class="mod-status" id="ptSt">Sin datos.</div>
         <div class="heatbox" style="max-height:640px;overflow:auto"><table class="heatmap pt-t" id="ptTable"></table></div>
@@ -5789,6 +5789,15 @@ function requireEditor(){return requestUploadAccess();}
 window.requestUploadAccess=requestUploadAccess;
 window.requestMassAccess=function(){const v=window.prompt('Contraseña para la selección masiva:');if(v&&(!UPLOAD_PASSWORD||v===UPLOAD_PASSWORD)){if(!UPLOAD_PASSWORD){UPLOAD_PASSWORD=v;verifyUploadPw();}setUploadGate(true);return true;}if(v!==null)alert('Contraseña incorrecta.');return false;};
 window.saveCloud=saveCloud;
+// ---- Compartir partes sueltas por la nube (las usa PENDIENTE POR TIENDA): guardar con contraseña de carga, leer sin contraseña ----
+window.__cloudPart={
+ ok:()=>!!sb,
+ async save(k,obj){if(!sb)throw new Error('Sin conexión con la nube (revisa config.js e internet).');if(!requestUploadAccess())throw new Error('Carga no autorizada: falta la contraseña de carga.');
+  const d=await __packOne(obj);let h=0;for(let i=0;i<d.length;i+=7)h=(h*31+d.charCodeAt(i))>>>0;
+  const q=await sb.rpc('save_dashboard_part',{p_password:UPLOAD_PASSWORD,p_k:k,p_h:d.length+'-'+h,p_d:d});
+  if(q.error){try{__pwFail(q.error);}catch(e){}throw new Error((q.error.code?q.error.code+': ':'')+(q.error.message||q.error.details||'Error al guardar'));}return d.length/1048576;},
+ async load(k){if(!sb)return null;const f=await sb.from('dashboard_parts').select('d,updated_at').eq('k',k).maybeSingle();if(f.error)throw new Error(f.error.message);if(!f.data)return null;return {v:await __unpackOne(f.data.d),updated_at:f.data.updated_at};}
+};
 // ---- Ahorro de disco en la nube: la lectura grande se guarda en el equipo y solo se vuelve a bajar si cambió la versión ----
 function __idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('wms_cloud_cache',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
 async function __cacheGet(){if(window.__memSnap)return window.__memSnap;try{const db=await __idb();return await new Promise(res=>{const t=db.transaction('kv','readonly').objectStore('kv').get('snap');t.onsuccess=()=>{window.__memSnap=t.result||null;res(t.result||null);};t.onerror=()=>res(null);});}catch(e){return null;}}
@@ -5803,7 +5812,7 @@ async function __pcGet(k){window.__pcMem=window.__pcMem||{};if(window.__pcMem[k]
 async function __pcPut(k,v){window.__pcMem=window.__pcMem||{};window.__pcMem[k]=v;try{const db=await __idb();await new Promise(res=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,'part:'+k);tx.oncomplete=()=>res();tx.onerror=()=>res();tx.onabort=()=>res();});}catch(e){}}
 async function __packOne(v){const j=JSON.stringify(v);try{if(typeof CompressionStream==='undefined')return 'j:'+j;const cs=new Blob([j]).stream().pipeThrough(new CompressionStream('gzip')),u=new Uint8Array(await new Response(cs).arrayBuffer());let bin='';for(let i=0;i<u.length;i+=0x8000)bin+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return 'g:'+btoa(bin);}catch(e){return 'j:'+j;}}
 async function __unpackOne(d){if(d.startsWith('j:'))return JSON.parse(d.slice(2));const bin=atob(d.slice(2)),u=Uint8Array.from(bin,c=>c.charCodeAt(0)),ds=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(ds).text());}
-async function __partsMeta(){const r=await sb.from('dashboard_parts').select('k,h,updated_at');if(r.error)return {error:r.error,data:null};return {error:null,data:r.data||[]};}
+async function __partsMeta(){const r=await sb.from('dashboard_parts').select('k,h,updated_at');if(r.error)return {error:r.error,data:null};return {error:null,data:(r.data||[]).filter(x=>String(x.k).indexOf('pt:')!==0)};}   // las partes 'pt:' (reporte PENDIENTE POR TIENDA) se leen aparte
 // versión remota (liviana): la más reciente entre las partes; si aún no hay partes, la del snapshot anterior
 async function __remoteVer(){
   if(window.__PARTS!==false){const m=await __partsMeta();
@@ -10030,16 +10039,56 @@ async function cartMap(k){const ks=(window.__gerFechas?window.__gerFechas('cart'
  for(let i=hi+1;i<R.length;i++){const r=R[i];if(!r||!r.some(c=>c!=null))continue;const s=cS>=0?nm(r[cS]):'';if(s)E.add(s);if(s==='FALTA EMBALAR')out.pend.push(r);
   if(cO>=0&&cK>=0&&cQ>=0&&s&&s.indexOf('CANCEL')<0){const o=r[cO]==null?'':String(r[cO]).trim(),sk=skuN(r[cK]);if(o&&sk){const key=o+'|'+sk,a=M.get(key)||{r:0,c:0},cv=Number(r[cQ])||0;a.c+=cv;a.r+=cE>=0?(Number(r[cE])||0):cv/mult(r[cK]);M.set(key,a);}}}
  out.estados=[...E];if(cS>=0&&cO>=0&&cK>=0&&cQ>=0)out.map=M;return (CC[ck]=out);}
+
+function mkRow(x,asg,asgC,prep,prepC,corr,rutaT){const sku=x[11]==null?'':String(x[11]).trim(),ped=x[10]==null?'':String(x[10]).trim(),cod=x[8]==null?'':String(x[8]).trim(),sd=String(x[3]||'').trim(),dia=sd.split(/\s+/).pop()||'',sem=String(x[2]||'').trim(),
+ z0=String(x[0]||'').trim().toUpperCase(),z=z0.indexOf('PROV')===0?'PROVINCIA':z0,m=mult(sku),sol=Number(x[15])||0,ate=Number(x[16])||0,pen0=sol-ate,accO=String(x[22]==null?'':x[22]).trim(),
+ nomb=x[9]!=null&&String(x[9]).trim()?String(x[9]).trim():(rutaT?rutaT(cod):''),ruta=x[1]==null?'':String(x[1]).trim();
+ return {x,cod,nom:nomb,ped,sku,sol,ate,pen:pen0,asg,prep,solC:sol*m,ateC:ate*m,penC:pen0*m,asgC,prepC,accion:(asg!=null&&asg>0)?'EN OLAS':(pen0>0?(ACCM[accO]||accO):''),nivel:x[20]==null?'':String(x[20]).trim(),pri:x[23]==null?'':x[23],sem,diaC:dia,corr:corr(sem,sd,dia),diaA:String(x[4]||'').trim(),zona:z,ruta,sk:z+'|'+ruta+'|'+cod.padStart(8,'0')+'|'+ped.padStart(10,'0')+'|'+sku,q:null};}
+const CL={meta:null},CP=()=>window.__cloudPart,fmtDT=iso=>{const d=new Date(iso);return isNaN(d)?'':pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());};
+async function cloudMeta(){try{if(!CP()||!CP().ok())return null;const r=await CP().load('pt:meta');CL.meta=r?r.v:null;return CL.meta;}catch(e){return null;}}
+function showCloud(){const el=$('ptCloud');if(!el)return;const D=(window.__pendDates?window.__pendDates():[]),last=D.length?D.slice().sort().pop():'';
+ el.textContent=!CP()||!CP().ok()?'☁ Nube no disponible (inicia sesión)':CL.meta?'☁ Nube: corrida del '+fmtD(CL.meta.k)+' · publicada '+fmtDT(CL.meta.saved)+(last&&last>CL.meta.k?' · esta PC tiene una corrida más reciente: pulsa «Publicar»':''):'☁ Aún no hay copia en la nube';}
+const mkCorr=k=>{const cd={};return (sem,sd,dia)=>{const key=sem+'|'+dia;return key in cd?cd[key]:(cd[key]=corrDate(sem||sd,dia,k));};};
+const SKS=(a,b)=>a.sk<b.sk?-1:a.sk>b.sk?1:0;
+async function loadCloud(k){let m=CL.meta;if(!m)m=await cloudMeta();if(!m||m.k!==k)return false;
+ const t0=Date.now();st('☁ Descargando la copia de la nube ('+f0(m.kept)+' líneas)…');await tick();
+ const parts=await Promise.all(Array.from({length:m.nRows},(_,i)=>CP().load('pt:rows:'+i)));
+ if(parts.some(p=>!p||p.v.rev!==m.rev)){st('La copia de la nube se está actualizando o quedó incompleta. Vuelve a intentar en unos segundos.');return true;}
+ const corr=mkCorr(k),rutaT=window.rutaTienda,rows=[];
+ parts.forEach(p=>p.v.a.forEach(a=>{const x=new Array(24).fill(null);x[0]=a[0];x[1]=a[1];x[2]=a[2];x[3]=a[3];x[4]=a[4];x[5]=a[5];x[7]=a[6];x[8]=a[7];x[9]=a[8];x[10]=a[9];x[11]=a[10];x[12]=a[11];x[13]=a[12];x[14]=a[13];x[15]=a[14];x[16]=a[15];x[17]=a[16];x[18]=a[17];x[20]=a[18];x[22]=a[19];x[23]=a[20];rows.push(mkRow(x,a[21],a[22],a[23],a[24],corr,rutaT));}));
+ rows.sort(SKS);const notes=['☁ Copia de la nube publicada el '+fmtDT(m.saved)+' ('+f0(m.kept)+' de '+f0(m.total)+' líneas: solo las que tienen pendiente, en olas o en cartones).'].concat(m.notes||[]);
+ const o={rows,plantOk:!!m.plantOk,cartOk:!!m.cartOk,plant:m.plantH?{k:m.plantK,H:m.plantH,R:null,hi:0}:null,cart:m.cartH?{k:m.cartK,H:m.cartH,hdr:m.cartH,R:null,hi:0,pend:[],estados:m.estados||[]}:null,notes,qOk:false,fromCloud:true};
+ Object.assign(S,o);RC[k]=o;S.ms=Date.now()-t0;fillFilters();draw();return true;}
+async function ensureRaw(){if(!S.fromCloud||!CL.meta)return;const m=CL.meta;
+ const get=async(pre,n,H)=>{if(!n||!H)return null;const ps=await Promise.all(Array.from({length:n},(_,i)=>CP().load(pre+i)));if(ps.some(p=>!p||p.v.rev!==m.rev))return null;const R=[H];ps.forEach(p=>p.v.a.forEach(r=>R.push(r)));return R;};
+ if(S.plant&&S.plant.R==null){const R=await get('pt:olas:',m.nOlas,m.plantH);if(R)S.plant.R=R;}
+ if(S.cart&&S.cart.R==null){const R=await get('pt:cart:',m.nCart,m.cartH);if(R){S.cart.R=R;const ci=m.cartH.map(nm).findIndex(h=>h==='STATTUS'||h==='STATUS');S.cart.pend=ci>=0?R.slice(1).filter(r=>nm(r[ci])==='FALTA EMBALAR'):[];}}}
+async function publish(){if(!S.rows.length||!S.k||S.fromCloud){st(S.fromCloud?'Esta vista ya viene de la nube. Publica desde la PC que subió los archivos.':'Abre primero una corrida con datos.');return;}
+ if(!CP()||!CP().ok()){st('No hay conexión con la nube. Inicia sesión y revisa internet.');return;}
+ const b=$('ptPub');b.disabled=true;const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o;};
+ try{const rev=Date.now(),R=S.rows.filter(r=>r.pen>0||(r.asgC||0)>0||(r.prepC||0)>0).map(r=>{const x=r.x;return [x[0],x[1],x[2],x[3],x[4],x[5],x[7],x[8],x[9],x[10],x[11],x[12],x[13],x[14],x[15],x[16],x[17],x[18],x[20],x[22],x[23],r.asg,r.asgC,r.prep,r.prepC];});
+  const rc=chunk(R,25000);let mb=0;
+  for(let i=0;i<rc.length;i++){st('☁ Publicando líneas '+(i+1)+' de '+rc.length+'…');await tick();mb+=await CP().save('pt:rows:'+i,{rev,a:rc[i]});}
+  const raw=(src,pre,size)=>{if(!src||!src.R)return 0;const rows=src.R.slice(src.hi+1).filter(r=>r&&r.some(c=>c!=null)),cc=chunk(rows,size);return {n:cc.length,cc};};
+  const po=raw(S.plant,'pt:olas:',8000),pc=raw(S.cart,'pt:cart:',8000);
+  if(po)for(let i=0;i<po.n;i++){st('☁ Publicando EN OLAS '+(i+1)+' de '+po.n+'…');await tick();mb+=await CP().save('pt:olas:'+i,{rev,a:po.cc[i]});}
+  if(pc)for(let i=0;i<pc.n;i++){st('☁ Publicando EN CARTONES '+(i+1)+' de '+pc.n+'…');await tick();mb+=await CP().save('pt:cart:'+i,{rev,a:pc.cc[i]});}
+  const meta={rev,k:S.k,saved:new Date().toISOString(),nRows:rc.length,nOlas:po?po.n:0,nCart:pc?pc.n:0,total:S.rows.length,kept:R.length,plantOk:S.plantOk,cartOk:S.cartOk,plantK:S.plant?S.plant.k:'',cartK:S.cart?S.cart.k:'',plantH:S.plant?S.plant.H:null,cartH:S.cart?S.cart.H:null,estados:S.cart&&S.cart.estados?S.cart.estados:[],notes:S.notes.filter(n=>n.indexOf('☁')!==0)};
+  mb+=await CP().save('pt:meta',meta);CL.meta=meta;showCloud();fillDates();updLbl();
+  st('✅ Publicado en la nube: corrida del <b>'+fmtD(S.k)+'</b> · '+f0(R.length)+' líneas · '+mb.toFixed(1)+' MB. Ya se puede ver desde cualquier PC.');
+ }catch(e){st('❌ No se pudo publicar: '+esc(e.message)+'. Lo ya subido no se pierde; vuelve a intentar.');}
+ finally{b.disabled=false;}}
 // ---- armar filas ----
 const ACCM={'ACTIVO PARA PICKING':'STOCK EN ACTIVO','STOCK EN BUFFER-A-B':'STOCK EN BUFFER','SIN STOCK ACTIVO':'SIN STOCK EN ACTIVO','TDAS PARADAS':'TDA PARADA'};
-async function load(k,force){if(!k){st('No hay Corrida de Olas cargada. Sube el PEND-STOCK-RUTA en CORRIDA DE OLA.');$('ptTable').innerHTML='';return;}
+async function load(k,force,cloud){if(!k){st('No hay Corrida de Olas cargada. Sube el PEND-STOCK-RUTA en CORRIDA DE OLA.');$('ptTable').innerHTML='';return;}
  if(S.busy)return;S.busy=true;S.k=k;
  try{
   if(RC[k]&&!force){Object.assign(S,RC[k]);fillFilters();draw();return;}
-  const t0=Date.now();st('⏳ 1/4 Leyendo la corrida del '+fmtD(k)+'…');await tick();const notes=[];
+  const t0=Date.now();if(cloud){if(!(await loadCloud(k)))st('La copia de la nube no corresponde a esa fecha.');return;}
+  st('⏳ 1/4 Leyendo la corrida del '+fmtD(k)+'…');await tick();const notes=[];
   let O=null;try{O=await olaOut(k);}catch(e){}
   if(!O&&window.__olaOut&&window.__olaOut.out){O=window.__olaOut;notes.push('Se usó la corrida cargada en esta sesión (no hay detalle guardado para esa fecha).');}
-  if(!O){S.rows=[];$('ptTable').innerHTML='';st('El detalle de la corrida del <b>'+fmtD(k)+'</b> no está guardado en este equipo (se guarda donde se subió el archivo). Súbelo de nuevo en CORRIDA DE OLA.');return;}
+  if(!O){if(await loadCloud(k))return;S.rows=[];$('ptTable').innerHTML='';st('El detalle de la corrida del <b>'+fmtD(k)+'</b> no está guardado en este equipo (se guarda donde se subió el archivo) y no hay copia en la nube de esa fecha'+(CL.meta?' (la nube tiene la del '+fmtD(CL.meta.k)+')':'')+'. Súbelo de nuevo en CORRIDA DE OLA o publícalo desde la PC que lo tiene.');return;}
   st('⏳ 2/4 Leyendo PLANT_DE_ASIGNACION…');await tick();let P=null;try{P=await plantMap(k);}catch(e){}
   st('⏳ 3/4 Leyendo CARTONES…');await tick();let C=null;try{C=await cartMap(k);}catch(e){}
   st('⏳ 4/4 Armando el reporte ('+f0(O.out.length)+' líneas)…');await tick();
@@ -10050,18 +10099,13 @@ async function load(k,force){if(!k){st('No hay Corrida de Olas cargada. Sube el 
   if(!C)notes.push('No hay CARTONES guardado (REPORTE GENERAL): Preparado queda vacío y la hoja EN CARTONES no tendrá datos.');
   else if(!C.map)notes.push('El archivo CARTONES del '+fmtD(C.k)+' no trae columnas de estado, orden, SKU y cantidad reconocibles (encabezados: '+esc(C.H.filter(Boolean).slice(0,14).join(' | '))+'). Preparado queda vacío.');
   else notes.push('Preparado = todo lo atendido en CARTONES del '+fmtD(C.k)+' (embalado + falta embalar, sin cancelados; sin convertir = Cantidad empaquetada, Conv = CANT). Estados encontrados: '+esc(C.estados.join(', '))+'.');
-  const cd={},corr=(sem,sd,dia)=>{const key=sem+'|'+dia;return key in cd?cd[key]:(cd[key]=corrDate(sem||sd,dia,k));},rutaT=window.rutaTienda;
+  const corr=mkCorr(k),rutaT=window.rutaTienda;
   const rows=new Array(O.out.length);
-  for(let i=0;i<O.out.length;i++){const x=O.out[i],sku=x[11]==null?'':String(x[11]).trim(),ped=x[10]==null?'':String(x[10]).trim(),cod=x[8]==null?'':String(x[8]).trim(),sd=String(x[3]||'').trim(),dia=sd.split(/\s+/).pop()||'',sem=String(x[2]||'').trim(),
-   z0=String(x[0]||'').trim().toUpperCase(),z=z0.indexOf('PROV')===0?'PROVINCIA':z0,m=mult(sku),sol=Number(x[15])||0,ate=Number(x[16])||0,pen0=sol-ate,key=ped+'|'+skuN(sku),
-   a=plantOk?(P.map.get(key)||null):null,cm=cartOk?(C.map.get(key)||null):null,accO=String(x[22]==null?'':x[22]).trim(),
-   nomb=x[9]!=null&&String(x[9]).trim()?String(x[9]).trim():(rutaT?rutaT(cod):''),ruta=x[1]==null?'':String(x[1]).trim();
-   rows[i]={x,cod,nom:nomb,ped,sku,sol,ate,pen:pen0,asg:plantOk?(a?a.r:0):null,prep:cartOk?(cm?cm.r:0):null,solC:sol*m,ateC:ate*m,penC:pen0*m,asgC:plantOk?(a?a.c:0):null,prepC:cartOk?(cm?cm.c:0):null,
-    accion:(a&&a.r>0)?'EN OLAS':(pen0>0?(ACCM[accO]||accO):''),nivel:x[20]==null?'':String(x[20]).trim(),pri:x[23]==null?'':x[23],sem,diaC:dia,corr:corr(sem,sd,dia),diaA:String(x[4]||'').trim(),zona:z,ruta,
-    sk:z+'|'+ruta+'|'+cod.padStart(8,'0')+'|'+ped.padStart(10,'0')+'|'+sku,q:null};
+  for(let i=0;i<O.out.length;i++){const x=O.out[i],key=String(x[10]==null?'':x[10]).trim()+'|'+skuN(String(x[11]==null?'':x[11]).trim()),a=plantOk?(P.map.get(key)||null):null,cm=cartOk?(C.map.get(key)||null):null;
+   rows[i]=mkRow(x,plantOk?(a?a.r:0):null,plantOk?(a?a.c:0):null,cartOk?(cm?cm.r:0):null,cartOk?(cm?cm.c:0):null,corr,rutaT);
    if(i%40000===39999){st('⏳ 4/4 Armando el reporte… '+Math.round(i/O.out.length*100)+'%');await tick();}}
-  rows.sort((a,b)=>a.sk<b.sk?-1:a.sk>b.sk?1:0);
-  Object.assign(S,{rows,plantOk,cartOk,plant:P,cart:C,notes,qOk:false});RC[k]={rows,plantOk,cartOk,plant:P,cart:C,notes,qOk:false};
+  rows.sort(SKS);
+  Object.assign(S,{rows,plantOk,cartOk,plant:P,cart:C,notes,qOk:false,fromCloud:false});RC[k]={rows,plantOk,cartOk,plant:P,cart:C,notes,qOk:false,fromCloud:false};
   S.ms=Date.now()-t0;fillFilters();draw();
  }finally{S.busy=false;}}
 function fillFilters(){const fill=(id,lab,vals)=>{const sel=$(id),v=sel.value;sel.innerHTML='<option value="">'+lab+'</option>'+vals.map(x=>'<option>'+esc(x)+'</option>').join('');if(vals.indexOf(v)>=0)sel.value=v;};
@@ -10103,7 +10147,7 @@ const dd=k=>k.slice(8,10)+'-'+k.slice(5,7);
 function rawSheet(name,src,hasData,msg,numRe){if(!hasData||!src||!src.R)return {name,header:['Aviso'],n:1,get:()=>[msg],widths:[70]};
  const H=src.H,keep=[];H.forEach((h,i)=>{if(nm(h)!=='UNION'&&nm(h)!=='')keep.push(i);});const rows=src.R.slice(src.hi+1).filter(r=>r&&r.some(c=>c!=null)),isN=keep.map(i=>numRe.test(nm(H[i])));
  return {name,header:keep.map(i=>H[i]),n:rows.length,get:i=>{const r=rows[i];return keep.map((c,j)=>isN[j]?num(r[c]):r[c]);},widths:keep.map(()=>16)};}
-$('ptXls2').addEventListener('click',async()=>{if(!S.rows.length){st('No hay datos para descargar.');return;}const all=$('ptAllLines').checked,hasA=S.plantOk,hasP=S.cartOk;
+$('ptXls2').addEventListener('click',async()=>{if(!S.rows.length){st('No hay datos para descargar.');return;}await ensureRaw();const all=$('ptAllLines').checked,hasA=S.plantOk,hasP=S.cartOk;
  const R=all?S.rows:S.rows.filter(r=>r.pen>0||(r.asgC||0)>0||(r.prepC||0)>0);
  const H=['LIMA/PROV','RUTA','SEMANA','SEMANA-DIA','ETIQUETA','PRIORIDAD','HUB?','TDA DESTINO','NOMBRE TIENDA','N° ORDEN','SKU','COD ALTERNATIVO','DESCRIPCIÓN','ESTADO ORDEN','CANT. SOL','CANT. ASIG','CANT. PEND','PEND. CONVERTIDO','NIVEL + BUFFER','ACCION','filtro','en olas','en cartones'];
  const pen={name:'PENDIENTE',header:H,n:R.length,widths:[10,18,8,16,16,18,8,12,22,11,16,13,34,18,9,9,9,11,18,22,12,8,10],get:i=>{const r=R[i],x=r.x,eo=r.asgC||0,ec=r.prepC||0;return [r.zona,x[1],x[2],x[3],x[5],x[23],x[7],x[8],x[9],num(x[10]),x[11],x[12],x[13],x[14],num(x[15]),num(x[16]),num(x[17]),num(x[18]),x[20],x[22],(eo+ec)>0?'En Proceso':'PENDIENTE',eo,ec];}};
@@ -10111,7 +10155,7 @@ $('ptXls2').addEventListener('click',async()=>{if(!S.rows.length){st('No hay dat
  await writeBook(sheets,'PENDIENTE_INICIO_DE_DIA_'+dd(S.k)+'.xlsx',$('ptXls2'));});
 const HQ=['Solicitada','Atendida','Pendiente','Asignada','Preparado','Solicitada Conv','Atendida Conv','Pendiente Conv','Asignada Conv','Preparado Conv'];
 const qv=(r,hasA,hasP)=>QA.map(f=>((f==='asg'||f==='asgC')&&!hasA)||((f==='prep'||f==='prepC')&&!hasP)?'':r[f]);
-$('ptXls').addEventListener('click',async()=>{if(!S.rows.length){st('No hay datos para descargar.');return;}const hasA=S.plantOk,hasP=S.cartOk,L=model(),all=S.rows;
+$('ptXls').addEventListener('click',async()=>{if(!S.rows.length){st('No hay datos para descargar.');return;}await ensureRaw();const hasA=S.plantOk,hasP=S.cartOk,L=model(),all=S.rows;
  const det=(R,name)=>({name,header:['Cód. instalación','Tienda','N° pedido','SKU'].concat(HQ,['Acción','Nivel + Buffer','Semana del pedido','Fecha correo','Día correo','Día de atención','Zona','Ruta','Prioridad']),n:R.length,dateCols:[17],widths:[13,30,12,18,11,11,11,11,11,13,13,13,13,13,20,22,12,13,12,13,11,24,10],get:i=>{const r=R[i];return [r.cod,r.nom,r.ped,r.sku].concat(qv(r,hasA,hasP),[r.accion,r.nivel,r.sem,serial(r.corr),r.diaC,r.diaA,r.zona,r.ruta,r.pri]);}});
  let s1;if(S.view==='det')s1=det(L,'Filtrado (pantalla)');else{const A=grouped(L);s1={name:'Por tienda (pantalla)',header:['Cód. instalación','Tienda','Pedidos','SKUs'].concat(HQ,['Zona','Ruta','Prioridad']),n:A.length,widths:[13,30,9,9,11,11,11,11,11,13,13,13,13,13,11,24,10],get:i=>{const g=A[i];return [g.cod,g.nom,g.ped.size,g.sku.size].concat(qv(g,hasA,hasP),[g.zona,g.ruta,g.pri]);}};}
  const C=S.cart,hdr=C&&C.hdr?C.hdr.map(h=>h):null,emb=(hdr&&C.pend)?{name:'Pendiente por embalar',header:hdr,n:C.pend.length,widths:hdr.map(()=>16),get:i=>C.pend[i]}:{name:'Pendiente por embalar',header:['Aviso'],n:1,get:()=>['No hay archivo CARTONES guardado para esta fecha (REPORTE GENERAL).'],widths:[70]};
@@ -10120,11 +10164,11 @@ $('ptXls').addEventListener('click',async()=>{if(!S.rows.length){st('No hay dato
 ['ptZona','ptRuta','ptSem','ptAcc','ptPri','ptSolo'].forEach(i=>$(i).addEventListener('change',draw));
 let tq=null;$('ptQ').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(draw,220);});
 $('ptVD').addEventListener('click',()=>{S.view='det';draw();});$('ptVT').addEventListener('click',()=>{S.view='tda';draw();});
-const sel=$('ptFecha');function fillDates(){const D=(window.__pendDates?window.__pendDates():[]).slice().sort().reverse(),v=sel.value;sel.innerHTML=D.map(d=>'<option value="'+d+'">'+esc(fmtD(d))+' · Sem '+isoW(mkD(d)).w+'</option>').join('');if(D.indexOf(v)>=0)sel.value=v;else if(D.length)sel.value=D[0];return D;}
+const sel=$('ptFecha');function fillDates(){const D0=(window.__pendDates?window.__pendDates():[]).slice();if(CL.meta&&D0.indexOf(CL.meta.k)<0)D0.push(CL.meta.k);const D=D0.sort().reverse(),v=sel.value;sel.innerHTML=D.map(d=>'<option value="'+d+'">'+esc(fmtD(d))+' · Sem '+isoW(mkD(d)).w+'</option>').join('');if(D.indexOf(v)>=0)sel.value=v;else if(D.length)sel.value=D[0];return D;}
 sel.addEventListener('change',()=>{updLbl();load(sel.value);});
 const btn=$('ptCalBtn'),pop=$('ptCal'),cs={y:0,m:0};
 function updLbl(){const v=sel.value;btn.textContent=v?'📅 '+v.split('-').reverse().join('/')+' · Sem '+isoW(mkD(v)).w:'📅 Calendario';}
-function cal(){const D=new Set(window.__pendDates?window.__pendDates():[]),cur=sel.value,first=new Date(cs.y,cs.m,1),start=new Date(cs.y,cs.m,1-((first.getDay()+6)%7));
+function cal(){const D=new Set((window.__pendDates?window.__pendDates():[]).concat(CL.meta?[CL.meta.k]:[])),cur=sel.value,first=new Date(cs.y,cs.m,1),start=new Date(cs.y,cs.m,1-((first.getDay()+6)%7));
  let h='<div class="pp-ch"><button type="button" class="btn" data-n="-1">◀</button><b>'+MES[cs.m]+' '+cs.y+'</b><button type="button" class="btn" data-n="1">▶</button></div><div class="pp-g"><div class="h">Sem</div>'+['L','M','M','J','V','S','D'].map(x=>'<div class="h">'+x+'</div>').join('');
  for(let r=0;r<6;r++){const rd=new Date(start.getFullYear(),start.getMonth(),start.getDate()+r*7);let last='';const cells=[];
   for(let i=0;i<7;i++){const d=new Date(rd.getFullYear(),rd.getMonth(),rd.getDate()+i),s=isoL(d),has=D.has(s);if(has)last=s;cells.push('<div class="d'+(d.getMonth()!==cs.m?' o':'')+(has?' rphas':' rpno')+(s===cur?' sel':'')+'"'+(has?' data-d="'+s+'"':'')+'>'+d.getDate()+'</div>');}
@@ -10133,7 +10177,9 @@ function cal(){const D=new Set(window.__pendDates?window.__pendDates():[]),cur=s
 btn.addEventListener('click',e=>{e.stopPropagation();if(pop.classList.contains('open')){pop.classList.remove('open');return;}const d=sel.value?mkD(sel.value):new Date();cs.y=d.getFullYear();cs.m=d.getMonth();cal();pop.classList.add('open');});
 pop.addEventListener('click',e=>{e.stopPropagation();const n=e.target.closest('[data-n]');if(n){cs.m+=+n.dataset.n;if(cs.m<0){cs.m=11;cs.y--;}if(cs.m>11){cs.m=0;cs.y++;}cal();return;}const c=e.target.closest('[data-d]');if(c){sel.value=c.dataset.d;pop.classList.remove('open');updLbl();load(sel.value);}});
 document.addEventListener('click',()=>pop.classList.remove('open'));
-document.querySelector('.viewtab[data-view="pendtienda"]').addEventListener('click',()=>setTimeout(()=>{const D=fillDates();updLbl();if(D.length&&(!S.k||D.indexOf(S.k)<0||!S.rows.length))load(sel.value);else if(!D.length)load('');},60));
+$('ptPub').addEventListener('click',publish);
+$('ptCloudLoad').addEventListener('click',async()=>{await cloudMeta();showCloud();if(!CL.meta){st('Aún no hay copia en la nube.');return;}fillDates();sel.value=CL.meta.k;updLbl();load(CL.meta.k,true,true);});
+document.querySelector('.viewtab[data-view="pendtienda"]').addEventListener('click',()=>setTimeout(async()=>{await cloudMeta();showCloud();const D=fillDates();updLbl();if(D.length&&(!S.k||D.indexOf(S.k)<0||!S.rows.length))load(sel.value);else if(!D.length)load('');},60));
 $('ptReload').addEventListener('click',()=>{[OC,PC,CC,RC].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));const D=fillDates();updLbl();load(D.length?sel.value:'',true);});
 })();
 
