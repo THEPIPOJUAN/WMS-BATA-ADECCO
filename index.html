@@ -6376,7 +6376,11 @@ function runD(P,S,R){
  // validación: las órdenes de PEND deben cruzar con RUTA Y PRIORIDAD y debe haber pendientes
  if(sinD.size)avisos.push('día de correo sin regla de atención (DIA DE ATENCION queda vacío): '+[...sinD].join(', '));
  if(!rows.length||pendN===0)throw new Error('No hay pendientes en la hoja PEND.');
- if(cruce===0)throw new Error('Ninguna orden de PEND cruza con la columna Orden de RUTA Y PRIORIDAD (0%). Revisa el archivo.');
+ if(cruce===0){let diag='';try{const po=new Set(P.map(r=>String(r[0]==null?'':r[0]).trim()).filter(Boolean)),ks=R.length?Object.keys(R[0]):[];let best=null,bp=0;
+   ks.forEach(k=>{const vs=new Set();for(let i=0;i<R.length;i++){const v=R[i][k];if(v!=null)vs.add(String(v).trim());}let hit=0;po.forEach(o=>{if(vs.has(o))hit++;});const q=po.size?hit/po.size:0;if(q>bp){bp=q;best=k;}});
+   const ex=R[0]?ks.slice(0,6).map(k=>k+'='+String(R[0][k]==null?'':R[0][k]).slice(0,16)).join(' · '):'';
+   diag=(best&&bp>0.5?' La columna «'+best+'» de esa hoja sí trae los N° de orden de PEND ('+Math.round(bp*100)+'% de las órdenes de PEND están ahí): los datos de la hoja están desalineados respecto a sus encabezados y la columna «Orden» trae otra cosa.':'')+(ex?' Primera fila de la hoja: '+ex+'.':'');}catch(e){}
+  throw new Error('Ninguna orden de PEND cruza con la columna «Orden» de RUTA Y PRIORIDAD (0%).'+diag+' Esa hoja debe ser la tabla de rutas (LIMA / PROV o ZONA, ruta, tda, Orden, semana, DIA CORREO, NOMBR, PRIORIDAD, ETIQUETA) y no una lista de órdenes: restaura la tabla de rutas y vuelve a subir el archivo.');}
  // orden de consumo de stock: ruta activa SI antes que NO → HUB antes que Regular → ORDEN de ruta → N° orden → SKU
  const cmp=(a,b)=>a<b?-1:a>b?1:0;
  rows.sort((x,y)=>(x.pa-y.pa)||(x.ph-y.ph)||(x.on-y.on)||((x.no||0)-(y.no||0))||cmp(x.sku,y.sku));
