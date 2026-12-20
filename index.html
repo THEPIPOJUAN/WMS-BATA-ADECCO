@@ -2234,7 +2234,7 @@ body.gate-on #authBar{display:none!important}
       <section class="opsum"><div class="h">PENDIENTE POR TIENDA</div>
         <div class="mod-note">Pendiente por tienda, pedido y SKU. <b>Cant. solicitada</b>, <b>atendida</b>, semana, fecha de correo, zona y ruta salen de la <b>Corrida de Olas</b> (PEND-STOCK-RUTA); la <b>Cant. asignada</b> sale de la <b>PLANT_DE_ASIGNACION</b> cargada en REPORTE GENERAL (cruce por N° de pedido + SKU). Cada cantidad va <b>sin convertir</b> y <b>convertida</b> (Conv: Pre Pack × cantidad del SKU). <b>Preparado</b> sale de CARTONES (REPORTE GENERAL) y suma todo lo ya atendido: lo embalado más lo que falta embalar. <b>Acción</b>: «EN OLAS» si tiene unidades asignadas; si no, indica si hay stock en activo, en buffer o sin stock en activo, y <b>Nivel + Buffer</b> dice dónde está el stock (como en la Corrida de Olas). <b>⬇ Excel INICIO DE DÍA</b> baja el documento con las hojas PENDIENTE (con filtro, en olas y en cartones), EN OLAS y EN CARTONES, sin la columna union. <b>⬇ Excel detalle</b> baja 3 hojas: lo filtrado (pantalla), todo, y lo pendiente por embalar.</div>
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><b>Corrida</b><select id="ptFecha" class="pdetsel"></select><span style="position:relative;display:inline-block"><button class="btn" id="ptCalBtn" type="button">📅 Calendario</button><div class="pp-cal" id="ptCal"></div></span><button class="btn" id="ptReload" type="button">↻ Actualizar</button><button class="btn" id="ptPub" type="button" title="Sube este reporte a la nube para verlo desde cualquier PC (pide la contraseña de carga)">☁ Publicar en la nube</button><button class="btn" id="ptCloudLoad" type="button" title="Abre la copia publicada en la nube">☁ Usar copia de la nube</button><span id="ptCloud" style="font-size:12px;color:#5b6b7c"></span><button class="btn" id="ptXls2" type="button" title="Hojas PENDIENTE, EN OLAS y EN CARTONES (sin columna union)">⬇ Excel INICIO DE DÍA</button><label style="font-size:13px"><input type="checkbox" id="ptAllLines"> Incluir líneas sin movimiento</label><button class="btn" id="ptXls" type="button" title="Filtrado (pantalla), Todo y Pendiente por embalar">⬇ Excel detalle</button></div>
-        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><select id="ptZona" class="pdetsel"><option value="">Zona: todas</option><option>LIMA</option><option>PROVINCIA</option></select><select id="ptRuta" class="pdetsel"><option value="">Ruta: todas</option></select><select id="ptSem" class="pdetsel"><option value="">Semana: todas</option></select><select id="ptAcc" class="pdetsel"><option value="">Acción: todas</option></select><select id="ptPri" class="pdetsel"><option value="">Prioridad: todas</option></select><input id="ptQ" class="mod-search" placeholder="Buscar tienda, código, pedido o SKU…" autocomplete="off" style="min-width:260px"><label><input type="checkbox" id="ptSolo" checked> Solo con pendiente</label><button class="btn on" id="ptVD" type="button">Detalle</button><button class="btn" id="ptVT" type="button">Por tienda</button></div>
+        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><select id="ptZona" class="pdetsel"><option value="">Zona: todas</option><option>LIMA</option><option>PROVINCIA</option></select><select id="ptRuta" class="pdetsel"><option value="">Ruta: todas</option></select><select id="ptSem" class="pdetsel"><option value="">Semana: todas</option></select><select id="ptAcc" class="pdetsel"><option value="">Acción: todas</option></select><select id="ptPri" class="pdetsel"><option value="">Prioridad: todas</option></select><input id="ptQ" class="mod-search" placeholder="Buscar tienda, código, pedido o SKU…" autocomplete="off" style="min-width:260px"><label><input type="checkbox" id="ptSolo" checked> Solo con pendiente</label><button class="btn on" id="ptVD" type="button">Detalle</button><button class="btn" id="ptVT" type="button">Por tienda</button><span style="margin-left:10px;font-weight:700;font-size:13px">Cantidades:</span><button class="btn on" id="ptUC" type="button" title="Pre Pack × cantidad del SKU">Convertidas</button><button class="btn" id="ptUR" type="button">Sin convertir</button><label style="font-size:13px"><input type="checkbox" id="ptMore"> Más columnas (Atendida, Acción, Nivel + Buffer, Fecha correo, Prioridad)</label></div>
         <div class="mod-status" id="ptSt">Sin datos.</div>
         <div class="heatbox" style="max-height:640px;overflow:auto"><table class="heatmap pt-t" id="ptTable"></table></div>
       </section>
@@ -10012,7 +10012,7 @@ function parseCSV(t){t=String(t);if(t.charCodeAt(0)===0xFEFF)t=t.slice(1);
   if(c===10||c===13){row.push(f===''?null:f);f='';rows.push(row);row=[];if(c===13&&t.charCodeAt(i+1)===10)i++;i++;continue;}
   f+=t[i++];}
  if(f!==''||row.length){row.push(f===''?null:f);rows.push(row);}return rows;}
-const S={k:'',rows:[],view:'det',plantOk:false,cartOk:false,plant:null,cart:null,notes:[],qOk:false,busy:false},OC={},PC={},CC={},RC={};
+const S={k:'',rows:[],view:'det',unit:'C',more:false,plantOk:false,cartOk:false,plant:null,cart:null,notes:[],qOk:false,busy:false},OC={},PC={},CC={},RC={};
 // ---- datos guardados ----
 async function olaOut(k){if(OC[k])return OC[k];const v=await window.__gerStored(k,'ola');if(!v||!v.length||!window.__olaRunRows)return null;
  let P,Sx,R;v.forEach(x=>{const u=String(x.n).toUpperCase();if(u.endsWith('_PEND.CSV'))P=parseCSV(x.t);else if(u.endsWith('_STOCK.CSV'))Sx=parseCSV(x.t);else if(u.endsWith('_RUTA_Y_PRIORIDAD.CSV'))R=parseCSV(x.t);});
@@ -10119,21 +10119,34 @@ function grouped(L){const G=new Map();L.forEach(r=>{let g=G.get(r.cod);if(!g){g=
  g.ped.add(r.ped);g.sku.add(r.sku);['sol','ate','pen','solC','ateC','penC'].forEach(f=>{g[f]+=r[f];});g.asg+=r.asg||0;g.asgC+=r.asgC||0;g.prep+=r.prep||0;g.prepC+=r.prepC||0;});return [...G.values()].sort((a,b)=>b.pen-a.pen);}
 const Q=['sol','ate','pen','asg','prep'],QC=['solC','ateC','penC','asgC','prepC'],QA=Q.concat(QC);
 const sum=(a,f)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i][f]||0;return s;};
-const QH='<th>Solicitada</th><th>Atendida</th><th>Pendiente</th><th>Asignada</th><th>Preparado</th><th>Solicitada Conv</th><th>Atendida Conv</th><th>Pendiente Conv</th><th>Asignada Conv</th><th>Preparado Conv</th>';
-function draw(){if(!S.k||!S.rows)return;const L=model(),T=$('ptTable'),hasA=S.plantOk,hasP=S.cartOk,
- q8=r=>QA.map(f=>'<td'+(f==='pen'||f==='penC'?' style="font-weight:800"':'')+'>'+((((f==='asg'||f==='asgC')&&!hasA)||((f==='prep'||f==='prepC')&&!hasP))?'-':f0(r[f]))+'</td>').join('');let h,n;
- const tot=src=>{const o={};QA.forEach(f=>{o[f]=sum(src,f);});return o;};
- if(S.view==='det'){n=L.length;const MAX=1000,V=L.slice(0,MAX),a=[];
-  a.push('<tr><th>Cód. instalación</th><th>Tienda</th><th>N° pedido</th><th>SKU</th>'+QH+'<th>Acción</th><th>Nivel + Buffer</th><th>Semana</th><th>Fecha correo</th><th>Día correo</th><th>Zona</th><th>Ruta</th><th>Prioridad</th></tr>');
-  for(let i=0;i<V.length;i++){const r=V[i];a.push('<tr><td>'+esc(r.cod)+'</td><td style="text-align:left">'+esc(r.nom)+'</td><td>'+esc(r.ped)+'</td><td>'+esc(r.sku)+'</td>'+q8(r)+'<td style="font-weight:700">'+esc(r.accion)+'</td><td style="text-align:left">'+esc(r.nivel)+'</td><td>'+esc(r.sem)+'</td><td>'+esc(fmtS(r.corr))+'</td><td>'+esc(r.diaC)+'</td><td>'+esc(r.zona)+'</td><td style="text-align:left">'+esc(r.ruta)+'</td><td>'+esc(r.pri)+'</td></tr>');}
-  a.push('<tr class="tt"><td style="text-align:left">TOTAL</td><td>'+f0(n)+' líneas</td><td></td><td></td>'+q8(tot(L))+'<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>');h=a.join('');
-  st('<b>Corrida del '+fmtD(S.k)+'</b> · '+f0(n)+' líneas'+(n>MAX?' (se muestran las primeras '+f0(MAX)+'; usa los filtros o descarga el Excel para verlas todas)':'')+(S.ms?' · <small style="display:inline">cargado en '+(S.ms/1000).toFixed(1)+' s</small>':'')+(S.notes.length?'<br><small>'+S.notes.join('<br>')+'</small>':''));}
- else{const A=grouped(L);n=A.length;
-  h='<tr><th>Cód. instalación</th><th>Tienda</th><th>Pedidos</th><th>SKUs</th>'+QH+'<th>Zona</th><th>Ruta</th><th>Prioridad</th></tr>'
-   +A.map(g=>'<tr><td>'+esc(g.cod)+'</td><td style="text-align:left">'+esc(g.nom)+'</td><td>'+g.ped.size+'</td><td>'+g.sku.size+'</td>'+q8(g)+'<td>'+esc(g.zona)+'</td><td style="text-align:left">'+esc(g.ruta)+'</td><td>'+esc(g.pri)+'</td></tr>').join('')
-   +'<tr class="tt"><td style="text-align:left">TOTAL</td><td>'+f0(n)+' tiendas</td><td></td><td></td>'+q8(tot(A))+'<td></td><td></td><td></td></tr>';
-  st('<b>Corrida del '+fmtD(S.k)+'</b> · '+f0(n)+' tiendas'+(S.notes.length?'<br><small>'+S.notes.join('<br>')+'</small>':''));}
- T.innerHTML=h;$('ptVD').classList.toggle('on',S.view==='det');$('ptVT').classList.toggle('on',S.view==='tda');}
+const etqG=v=>{const n=nm(v);return n.indexOf('CALZ')===0?'CALZADO':n.indexOf('ACCES')===0?'ACCESORIOS':n.indexOf('INSUM')===0?'INSUMOS':n.indexOf('UNIF')===0?'UNIFORMES':'OTROS';};
+const GR=['CALZADO','ACCESORIOS','INSUMOS','UNIFORMES'],GCLS={GENERAL:'g0',CALZADO:'g1',ACCESORIOS:'g2',INSUMOS:'g3',UNIFORMES:'g4',OTROS:'g5'},SUBH=['SOLICITADO','PENDIENTE','EN OLAS','CARTONES'];
+const UV=r=>S.unit==='R'?{sol:r.sol,pen:r.pen,olas:r.asg,cart:r.prep}:{sol:r.solC,pen:r.penC,olas:r.asgC,cart:r.prepC};
+// columnas del DETALLE (misma disposición del Excel de referencia; "más columnas" agrega lo extra al final)
+function detCols(more){const c=[{h:'SEMANA',f:r=>r.sem,w:9},{h:'SEMANA-DIA',f:r=>String(r.x[3]||''),w:16},{h:'LIMA/PROV',f:r=>r.zona,w:11},{h:'RUTA',f:r=>r.ruta,l:1,w:22},{h:'TDA DESTINO',f:r=>r.cod,w:12},{h:'NOMBRE TIENDA',f:r=>r.nom,l:1,w:26},{h:'ETIQUETA',f:r=>r.x[5]==null?'':String(r.x[5]),w:14},{h:'N° ORDEN',f:r=>r.ped,w:11},{h:'SKU',f:r=>r.sku,w:18},
+ {h:'SOLICITADO',f:r=>UV(r).sol,t:'n',w:12},{h:'PENDIENTE',f:r=>UV(r).pen,t:'n',b:1,w:12},{h:'EN OLAS',f:r=>UV(r).olas,t:'n',need:'a',w:10},{h:'CARTONES',f:r=>UV(r).cart,t:'n',need:'p',w:10}];
+ if(more)c.push({h:'ATENDIDA',f:r=>S.unit==='R'?r.ate:r.ateC,t:'n',w:11},{h:'ACCIÓN',f:r=>r.accion,l:1,w:20},{h:'NIVEL + BUFFER',f:r=>r.nivel,l:1,w:22},{h:'FECHA CORREO',f:r=>r.corr,t:'d',w:13},{h:'PRIORIDAD',f:r=>r.pri,w:10});return c;}
+const cellVal=(c,r,hasA,hasP)=>{const v=c.f(r);if(c.t==='n')return ((c.need==='a'&&!hasA)||(c.need==='p'&&!hasP))?null:v;return v;};
+function tdaModel(L){const G=new Map();let hasO=false;L.forEach(r=>{let g=G.get(r.cod);if(!g){g={cod:r.cod,nom:r.nom,zona:r.zona,v:{}};G.set(r.cod,g);}let e=etqG(r.x[5]);if(e==='OTROS')hasO=true;const u=UV(r);
+ for(const key of ['GENERAL',e]){const t=g.v[key]||(g.v[key]={sol:0,pen:0,olas:0,cart:0});t.sol+=u.sol||0;t.pen+=u.pen||0;t.olas+=u.olas||0;t.cart+=u.cart||0;}});
+ const rows=[...G.values()].sort((a,b)=>(a.zona||'').localeCompare(b.zona||'')||String(a.cod).localeCompare(String(b.cod),'es',{numeric:true}));return {gs:['GENERAL'].concat(GR,hasO?['OTROS']:[]),rows};}
+const KEYS=['sol','pen','olas','cart'];
+function draw(){if(!S.k||!S.rows)return;const L=model(),T=$('ptTable'),hasA=S.plantOk,hasP=S.cartOk;let h,n;
+ if(S.view==='det'){const cols=detCols(S.more);n=L.length;const MAX=1000,V=L.slice(0,MAX),a=['<thead><tr class="h1">'+cols.map(c=>'<th>'+c.h+'</th>').join('')+'</tr></thead><tbody>'];
+  for(let i=0;i<V.length;i++){const r=V[i];a.push('<tr>'+cols.map(c=>{const v=cellVal(c,r,hasA,hasP);if(c.t==='n')return '<td'+(c.b?' class="b"':'')+'>'+(v==null?'-':f0(v))+'</td>';if(c.t==='d')return '<td>'+esc(fmtS(v))+'</td>';return '<td'+(c.l?' class="l"':'')+'>'+esc(v)+'</td>';}).join('')+'</tr>');}
+  a.push('<tr class="tt">'+cols.map((c,i)=>{if(c.t==='n'){if((c.need==='a'&&!hasA)||(c.need==='p'&&!hasP))return '<td>-</td>';let t=0;for(let k=0;k<L.length;k++)t+=c.f(L[k])||0;return '<td>'+f0(t)+'</td>';}return i===0?'<td>TOTAL</td>':i===1?'<td>'+f0(n)+' líneas</td>':'<td></td>';}).join('')+'</tr></tbody>');h=a.join('');
+  st('<b>Corrida del '+fmtD(S.k)+'</b> · '+f0(n)+' líneas'+(n>MAX?' (se muestran las primeras '+f0(MAX)+'; usa los filtros o descarga el Excel para verlas todas)':'')+' · cantidades '+(S.unit==='R'?'sin convertir':'convertidas')+(S.ms?' · <small style="display:inline">cargado en '+(S.ms/1000).toFixed(1)+' s</small>':'')+(S.notes.length?'<br><small>'+S.notes.join('<br>')+'</small>':''));}
+ else{const M=tdaModel(L),gs=M.gs,A=M.rows;n=A.length;const na=(g,k)=>((k==='olas'&&!hasA)||(k==='cart'&&!hasP));
+  const a=['<thead><tr class="h1"><th rowspan="2">LIMA/PROV</th><th rowspan="2">TDA DESTINO</th><th rowspan="2">NOMBRE TIENDA</th>'+gs.map(g=>'<th colspan="4" class="'+GCLS[g]+'">'+g+'</th>').join('')+'</tr><tr class="h2">'+gs.map(g=>SUBH.map((x,i)=>'<th class="'+GCLS[g]+(i===0?' gb':'')+'">'+x+'</th>').join('')).join('')+'</tr></thead><tbody>'];
+  A.forEach(g=>{a.push('<tr><td>'+esc(g.zona)+'</td><td>'+esc(g.cod)+'</td><td class="l">'+esc(g.nom)+'</td>'+gs.map(k=>{const t=g.v[k];return KEYS.map((q,i)=>'<td class="'+(i===0?'gb':'')+(q==='pen'?' b':'')+'">'+(!t?'':(na(k,q)?'-':f0(t[q])))+'</td>').join('');}).join('')+'</tr>');});
+  const tt={};gs.forEach(k=>{tt[k]={sol:0,pen:0,olas:0,cart:0};});A.forEach(g=>gs.forEach(k=>{const t=g.v[k];if(t)KEYS.forEach(q=>{tt[k][q]+=t[q];});}));
+  a.push('<tr class="tt"><td>TOTAL</td><td>'+f0(n)+' tiendas</td><td></td>'+gs.map(k=>KEYS.map((q,i)=>'<td class="'+(i===0?'gb':'')+'">'+(na(k,q)?'-':f0(tt[k][q]))+'</td>').join('')).join('')+'</tr></tbody>');h=a.join('');
+  st('<b>Corrida del '+fmtD(S.k)+'</b> · '+f0(n)+' tiendas · cantidades '+(S.unit==='R'?'sin convertir':'convertidas')+(S.notes.length?'<br><small>'+S.notes.join('<br>')+'</small>':''));}
+ T.innerHTML=h;$('ptVD').classList.toggle('on',S.view==='det');$('ptVT').classList.toggle('on',S.view==='tda');$('ptUC').classList.toggle('on',S.unit!=='R');$('ptUR').classList.toggle('on',S.unit==='R');}
+function screenSheet(L){const hasA=S.plantOk,hasP=S.cartOk;
+ if(S.view==='det'){const cols=detCols(S.more);return {name:'Filtrado (pantalla)',header:cols.map(c=>c.h),n:L.length,dateCols:cols.map((c,i)=>c.t==='d'?i:-1).filter(i=>i>=0),widths:cols.map(c=>c.w||12),get:i=>{const r=L[i];return cols.map(c=>{const v=cellVal(c,r,hasA,hasP);return c.t==='d'?serial(v):v;});}};}
+ const M=tdaModel(L),gs=M.gs;return {name:'Por tienda (pantalla)',header:['LIMA/PROV','TDA DESTINO','NOMBRE TIENDA'].concat(...gs.map(g=>SUBH.map(x=>g+' '+x))),n:M.rows.length,widths:[11,12,28].concat(...gs.map(()=>[13,12,11,11])),
+  get:i=>{const g=M.rows[i];return [g.zona,g.cod,g.nom].concat(...gs.map(k=>{const t=g.v[k];return KEYS.map(q=>!t?'':((q==='olas'&&!hasA)||(q==='cart'&&!hasP)?'':t[q]));}));}};}
 // ---- Excel (generador por bloques: rápido y liviano) ----
 const num=v=>typeof v==='number'?v:(v==null||v===''?null:(isNaN(+v)?v:+v));
 function download(parts,name){const b=new Blob(parts,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);}
@@ -10157,13 +10170,13 @@ const HQ=['Solicitada','Atendida','Pendiente','Asignada','Preparado','Solicitada
 const qv=(r,hasA,hasP)=>QA.map(f=>((f==='asg'||f==='asgC')&&!hasA)||((f==='prep'||f==='prepC')&&!hasP)?'':r[f]);
 $('ptXls').addEventListener('click',async()=>{if(!S.rows.length){st('No hay datos para descargar.');return;}await ensureRaw();const hasA=S.plantOk,hasP=S.cartOk,L=model(),all=S.rows;
  const det=(R,name)=>({name,header:['Cód. instalación','Tienda','N° pedido','SKU'].concat(HQ,['Acción','Nivel + Buffer','Semana del pedido','Fecha correo','Día correo','Día de atención','Zona','Ruta','Prioridad']),n:R.length,dateCols:[17],widths:[13,30,12,18,11,11,11,11,11,13,13,13,13,13,20,22,12,13,12,13,11,24,10],get:i=>{const r=R[i];return [r.cod,r.nom,r.ped,r.sku].concat(qv(r,hasA,hasP),[r.accion,r.nivel,r.sem,serial(r.corr),r.diaC,r.diaA,r.zona,r.ruta,r.pri]);}});
- let s1;if(S.view==='det')s1=det(L,'Filtrado (pantalla)');else{const A=grouped(L);s1={name:'Por tienda (pantalla)',header:['Cód. instalación','Tienda','Pedidos','SKUs'].concat(HQ,['Zona','Ruta','Prioridad']),n:A.length,widths:[13,30,9,9,11,11,11,11,11,13,13,13,13,13,11,24,10],get:i=>{const g=A[i];return [g.cod,g.nom,g.ped.size,g.sku.size].concat(qv(g,hasA,hasP),[g.zona,g.ruta,g.pri]);}};}
+ const s1=screenSheet(L);
  const C=S.cart,hdr=C&&C.hdr?C.hdr.map(h=>h):null,emb=(hdr&&C.pend)?{name:'Pendiente por embalar',header:hdr,n:C.pend.length,widths:hdr.map(()=>16),get:i=>C.pend[i]}:{name:'Pendiente por embalar',header:['Aviso'],n:1,get:()=>['No hay archivo CARTONES guardado para esta fecha (REPORTE GENERAL).'],widths:[70]};
  await writeBook([s1,det(all,'Todo'),emb],'PENDIENTE_POR_TIENDA_'+S.k+'.xlsx',$('ptXls'));});
 // ---- controles ----
 ['ptZona','ptRuta','ptSem','ptAcc','ptPri','ptSolo'].forEach(i=>$(i).addEventListener('change',draw));
 let tq=null;$('ptQ').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(draw,220);});
-$('ptVD').addEventListener('click',()=>{S.view='det';draw();});$('ptVT').addEventListener('click',()=>{S.view='tda';draw();});
+$('ptVD').addEventListener('click',()=>{S.view='det';draw();});$('ptUC').addEventListener('click',()=>{S.unit='C';draw();});$('ptUR').addEventListener('click',()=>{S.unit='R';draw();});$('ptMore').addEventListener('change',()=>{S.more=$('ptMore').checked;draw();});$('ptVT').addEventListener('click',()=>{S.view='tda';draw();});
 const sel=$('ptFecha');function fillDates(){const D0=(window.__pendDates?window.__pendDates():[]).slice();if(CL.meta&&D0.indexOf(CL.meta.k)<0)D0.push(CL.meta.k);const D=D0.sort().reverse(),v=sel.value;sel.innerHTML=D.map(d=>'<option value="'+d+'">'+esc(fmtD(d))+' · Sem '+isoW(mkD(d)).w+'</option>').join('');if(D.indexOf(v)>=0)sel.value=v;else if(D.length)sel.value=D[0];return D;}
 sel.addEventListener('change',()=>{updLbl();load(sel.value);});
 const btn=$('ptCalBtn'),pop=$('ptCal'),cs={y:0,m:0};
@@ -10184,5 +10197,21 @@ $('ptReload').addEventListener('click',()=>{[OC,PC,CC,RC].forEach(o=>Object.keys
 })();
 
 </script>
+<style>
+#view-pendtienda table.pt-t{border-collapse:separate;border-spacing:0;width:100%}
+#view-pendtienda table.pt-t th{position:sticky;z-index:3;background:#26303f!important;color:#fff!important;border:1px solid #121821!important;padding:7px 10px!important;font-weight:800!important;font-size:13px!important;text-align:center!important;white-space:nowrap;text-shadow:none!important;opacity:1!important}
+#view-pendtienda table.pt-t tr.h1 th{top:0;height:34px}
+#view-pendtienda table.pt-t tr.h2 th{top:34px;height:30px;font-size:12px!important}
+#view-pendtienda table.pt-t th.g0{background:#ffe600!important;color:#111!important}
+#view-pendtienda table.pt-t th.g1{background:#bcd7f0!important;color:#111!important}
+#view-pendtienda table.pt-t th.g2{background:#bfe3b0!important;color:#111!important}
+#view-pendtienda table.pt-t th.g3{background:#f9cdb3!important;color:#111!important}
+#view-pendtienda table.pt-t th.g4{background:#f4a7f4!important;color:#111!important}
+#view-pendtienda table.pt-t th.g5{background:#d6d6d6!important;color:#111!important}
+#view-pendtienda table.pt-t td{padding:6px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid #e1e7ed;color:#1b2230}
+#view-pendtienda table.pt-t td.l{text-align:left}#view-pendtienda table.pt-t td.b{font-weight:800}
+#view-pendtienda table.pt-t td.gb,#view-pendtienda table.pt-t th.gb{border-left:2px solid #6b7686!important}
+#view-pendtienda table.pt-t tr.tt td{position:sticky;bottom:0;background:#eef2f6;font-weight:800;border-top:2px solid #26303f}
+</style>
 </body>
 </html>
