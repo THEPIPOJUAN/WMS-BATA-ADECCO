@@ -5686,7 +5686,7 @@ async function admLoad(){
   try{admUsers=await admRpc('admin_list_users');}catch(e){admMsg('No se pudo cargar la lista: '+e.message,false);return;}
   const me=currentUser&&currentUser.id;
   $x('admBody').innerHTML=admUsers.map(u=>'<tr data-id="'+adm(u.id)+'" data-u="'+adm(u.usuario)+'"><td><b>'+adm(u.usuario)+'</b>'+(u.id===me?' <span class="tu">tú</span>':'')+'</td><td>'+adm(u.full_name||'')+'</td>'
-    +'<td><select class="admrole" data-prev="'+adm(u.role)+'">'+['viewer','editor','admin'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+ROLTXT[r]+'</option>').join('')+'</select></td>'
+    +'<td><select class="admrole" data-prev="'+adm(u.role)+'">'+['viewer','editor','admin','supervisor'].map(r=>'<option value="'+r+'"'+(r===u.role?' selected':'')+'>'+ROLTXT[r]+'</option>').join('')+'</select></td>'
     +'<td><span class="adm-b '+(u.active?'on':'off')+'">'+(u.active?'Activo':'Desactivado')+'</span></td>'
     +'<td>'+(u.last_sign_in_at?new Date(u.last_sign_in_at).toLocaleString('es-PE',{dateStyle:'short',timeStyle:'short'}):'Nunca')+'</td>'
     +'<td class="adm-act"><button type="button" data-a="pw">🔑 Contraseña</button><button type="button" data-a="act" class="'+(u.active?'bad':'good')+'">'+(u.active?'⛔ Desactivar':'✅ Activar')+'</button></td></tr>').join('')||'<tr><td colspan="6">Sin usuarios</td></tr>';
