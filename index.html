@@ -2817,7 +2817,7 @@ self.onmessage=async(e)=>{
         };
       }
       return {
-        cat: raw[I.cat], fecha: raw[I.fecha], user: raw[I.user], turn: raw[I.turn],
+        cat: (I.sku>=0&&masterLookup(e.data.master,raw[I.sku])==='ACC2')?'ACC2':raw[I.cat], fecha: raw[I.fecha], user: raw[I.user], turn: raw[I.turn],
         area: raw[I.area], ubic: I.ubic>=0?raw[I.ubic]:'', tipo: raw[I.tipo], units: raw[I.units],
         rawunits: I.rawunits>=0?raw[I.rawunits]:raw[I.units],
         pp: raw[I.pp], hour: raw[I.hour], selection: raw[I.selection]
@@ -9989,7 +9989,7 @@ function sync(){
  let t='📅 Calendario';if(S.day.size===1){const d=[...S.day][0];t='📅 '+DN[mkD(d).getDay()]+' '+fmt(d)+' · Sem '+isoW(mkD(d)).w;}else if(S.week.size===1){const w=[...S.week][0];t='📅 Sem '+isoW(mkD(w)).w+' · '+w.slice(8,10)+'/'+w.slice(5,7)+' – '+isoL(new Date(+w.slice(0,4),+w.slice(5,7)-1,+w.slice(8,10)+6)).slice(8,10)+'/'+isoL(new Date(+w.slice(0,4),+w.slice(5,7)-1,+w.slice(8,10)+6)).slice(5,7);}
  btn.textContent=t;
  const A=allBx(),all=A.length&&A.every(c=>c.checked);
- document.querySelectorAll('#supCatBtns button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',k==='TODOS'?all:(!all&&bx(MAP[k]).every(c=>c.checked)&&bx(MAP[k]).length>0));});
+ document.querySelectorAll('#supCatBtns button[data-k]').forEach(b=>{const k=b.dataset.k;b.classList.toggle('on',k==='TODOS'?all:(bx(MAP[k]).every(c=>c.checked)&&bx(MAP[k]).length>0));});
  const us=[...S.user];$('supUserChips').innerHTML=us.map(u=>'<span class="supchip">'+esc(u)+(nameOf(u)?' · '+esc(nameOf(u)):'')+' <b data-x="'+esc(u)+'" title="Quitar">✕</b></span>').join('')+(us.length>1?'<button type="button" class="btn" data-xall="1">Quitar todos</button>':'');}
 const g=$('supCatGroup');if(g&&g.parentNode)g.parentNode.style.display='none';
 fillWeeks();sync();
