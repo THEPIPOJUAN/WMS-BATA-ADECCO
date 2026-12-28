@@ -1640,7 +1640,7 @@ body.gate-on #authBar{display:none!important}
         <div class="loadstatus" id="dayStatus">Sin actualización del día.</div>
       </div>
 
-      <div class="loadcard">
+      <div class="loadcard" style="display:none">
         <div class="lh">🧩 Distribución de Tareas</div>
         <div class="ld">Carga aparte (no se mezcla con la productividad del día): el archivo de tareas pendientes y la lista de usuarios (jerarquía, prioridad, áreas y meta x día).</div>
         <div class="loadbuttons">
@@ -5676,7 +5676,7 @@ $x('lgBtn')&&$x('lgBtn').addEventListener('click',gateLogin);
 ['lgEmail','lgPass'].forEach(id=>$x(id)&&$x(id).addEventListener('keydown',e=>{if(e.key==='Enter')gateLogin();}));
 
 // ===== Panel de administración de accesos (solo rol admin; el servidor lo vuelve a verificar) =====
-const ROLTXT={viewer:'Solo ver',editor:'Editor',admin:'Administrador'};
+const ROLTXT={viewer:'Solo ver',editor:'Editor',admin:'Administrador',supervisor:'Supervisor'};
 const adm=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function admRpc(fn,args){const q=await sb.rpc(fn,args||{});if(q.error)throw new Error(q.error.message||'Error desconocido');return q.data;}
 function admGenPass(){const w=['Rio','Luna','Sol','Cafe','Tigre','Monte','Nube','Pino','Mar','Roca','Fuego','Viento'],r=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;};return w[r(12)]+'-'+w[r(12)]+'-'+(1000+r(9000))+'-'+w[r(12)];}
@@ -5697,8 +5697,8 @@ function openAdmin(){
     m.innerHTML='<div class="admbox" role="dialog" aria-modal="true"><div class="admhead"><h3>👥 Accesos al dashboard</h3><button type="button" id="admClose" aria-label="Cerrar">✕</button></div>'
      +'<div class="admnew"><b>Crear usuario nuevo</b><div class="admgrid"><label>Usuario<input id="admU" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ej. jperez"></label>'
      +'<label>Nombre completo<input id="admN" type="text" autocomplete="off" placeholder="ej. Juan Pérez"></label>'
-     +'<label>Rol<select id="admR"><option value="viewer">Solo ver</option><option value="editor" selected>Editor</option><option value="admin">Administrador</option></select></label>'
-     +'<label>Contraseña<span class="admpw"><input id="admP" type="text" autocomplete="off" placeholder="mínimo 8 caracteres"><button type="button" id="admGen">🎲 Generar</button></span></label></div>'
+     +'<label>Rol<select id="admR"><option value="viewer">Solo ver</option><option value="editor" selected>Editor</option><option value="admin">Administrador</option><option value="supervisor">Supervisor</option></select></label>'
+     +'<label>Contraseña<span class="admpw"><input id="admP" type="password" autocomplete="off" placeholder="mínimo 8 caracteres"><button type="button" id="admGen">🎲 Generar</button></span></label></div>'
      +'<button type="button" id="admCreate">➕ Crear usuario</button></div>'
      +'<div id="admMsg" class="ok"></div>'
      +'<div class="admtbl"><table><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody id="admBody"></tbody></table></div>'
@@ -5719,7 +5719,7 @@ function openAdmin(){
       const tr=btn.closest('tr'),id=tr.dataset.id,name=tr.dataset.u,usr=admUsers.find(x=>x.id===id);
       try{
         if(btn.dataset.a==='pw'){
-          const v=window.prompt('Nueva contraseña para "'+name+'" (mínimo 8 caracteres).\nPuedes usar la sugerida o escribir otra:',admGenPass());
+          const v=await pwModal('Nueva contraseña para '+name+' (mínimo 8)',admGenPass());
           if(v===null)return; if(v.length<8){admMsg('La contraseña debe tener al menos 8 caracteres.',false);return;}
           await admRpc('admin_set_password',{p_id:id,p_clave:v});admMsg('✅ Contraseña de '+name+' cambiada → '+v+'   (entrégasela por un medio seguro; se cerraron sus sesiones abiertas)',true);
         }else if(btn.dataset.a==='act'){
@@ -5796,23 +5796,34 @@ function setUploadGate(ok){
   if(g){g.classList.toggle('ok',uploadAuthorized);g.querySelector('span').textContent=uploadAuthorized?'✅ Carga autorizada. Los archivos se guardarán en la nube al terminar de procesarse.':'🔒 La carga y guardado de datos están protegidos. Ingresa la contraseña de carga para continuar.';}
   const b=$x('authorizeUploadBtn'); if(b)b.textContent=uploadAuthorized?'🔓 Carga autorizada':'🔐 Autorizar carga';
 }
+function isSup(){return typeof currentProfile!=='undefined'&&!!currentProfile&&currentProfile.role==='supervisor';}
+function pwModal(title,value){return new Promise(res=>{
+  const w=document.createElement('div');w.id='pwm';
+  w.innerHTML='<div class="pwbox" role="dialog" aria-modal="true"><h3>🔐 <span></span></h3><div class="pwrow"><input type="password" data-eye="1" autocomplete="off" placeholder="Contraseña"><button type="button" class="pweye" aria-label="Mostrar contraseña">👁</button></div><div class="pwact"><button type="button" data-no>Cancelar</button><button type="button" class="ok">Aceptar</button></div></div>';
+  w.querySelector('span').textContent=title;document.body.appendChild(w);
+  const i=w.querySelector('input'),end=v=>{w.remove();res(v)};i.value=value||'';i.focus();
+  w.querySelector('.pweye').onclick=()=>{i.type=i.type==='password'?'text':'password'};
+  w.querySelector('.ok').onclick=()=>{if(i.value)end(i.value);else i.focus()};
+  w.querySelector('[data-no]').onclick=()=>end(null);
+  i.onkeydown=e=>{if(e.key==='Enter')w.querySelector('.ok').click();if(e.key==='Escape')end(null)};});}
+document.addEventListener('click',e=>{if(e.isTrusted&&isSup()&&!e.target.closest('#pwm'))uploadAuthorized=false;},true);
 function requestUploadAccess(){
   if(uploadAuthorized)return true;
-  const v=window.prompt('Contraseña para subir y guardar datos:');
-  if(v){UPLOAD_PASSWORD=v;setUploadGate(true);verifyUploadPw();notice('Carga autorizada.',true);return true;}
-  if(v!==null)alert('Escribe la contraseña.'); return false;
+  const ev=window.event,t=ev&&ev.type==='click'?ev.target.closest('button,input,a'):null;
+  if(!document.getElementById('pwm'))pwModal('Contraseña para subir y guardar datos').then(v=>{if(!v)return;UPLOAD_PASSWORD=v;setUploadGate(true);verifyUploadPw();notice('Carga autorizada.',true);if(t&&t.isConnected&&t.id!=='authorizeUploadBtn')t.click();});
+  return false;
 }
 function resetUpload(){UPLOAD_PASSWORD='';setUploadGate(false);}
 window.__pwFail=function(e){const m=String((e&&(e.message||e.details))||e||'').toLowerCase();if(/no autorizado|contrase.a de carga incorrecta|28000/.test(m)){resetUpload();alert('Contraseña de carga incorrecta. Vuelve a autorizar la carga con la contraseña correcta.');}};
 async function verifyUploadPw(){try{if(!sb)return;const q=await sb.rpc('check_upload_password',{p_password:UPLOAD_PASSWORD});if(q&&!q.error&&q.data===false){resetUpload();alert('Contraseña incorrecta.');}}catch(e){}}   // el servidor es quien decide
 function requireEditor(){return requestUploadAccess();}
 window.requestUploadAccess=requestUploadAccess;
-window.requestMassAccess=function(){const v=window.prompt('Contraseña para la selección masiva:');if(v&&(!UPLOAD_PASSWORD||v===UPLOAD_PASSWORD)){if(!UPLOAD_PASSWORD){UPLOAD_PASSWORD=v;verifyUploadPw();}setUploadGate(true);return true;}if(v!==null)alert('Contraseña incorrecta.');return false;};
+window.requestMassAccess=async function(){const v=await pwModal('Contraseña para la selección masiva');if(v&&(!UPLOAD_PASSWORD||v===UPLOAD_PASSWORD)){if(!UPLOAD_PASSWORD){UPLOAD_PASSWORD=v;verifyUploadPw();}setUploadGate(true);return true;}if(v!==null)alert('Contraseña incorrecta.');return false;};
 window.saveCloud=saveCloud;
 // ---- Compartir partes sueltas por la nube (las usa PENDIENTE POR TIENDA): guardar con contraseña de carga, leer sin contraseña ----
 window.__cloudPart={
  ok:()=>!!sb,
- async save(k,obj){if(!sb)throw new Error('Sin conexión con la nube (revisa config.js e internet).');if(!requestUploadAccess())throw new Error('Carga no autorizada: falta la contraseña de carga.');
+ async save(k,obj){if(!sb)throw new Error('Sin conexión con la nube (revisa config.js e internet).');if(!(UPLOAD_PASSWORD||requestUploadAccess()))throw new Error('Carga no autorizada: falta la contraseña de carga.');
   const d=await __packOne(obj);let h=0;for(let i=0;i<d.length;i+=7)h=(h*31+d.charCodeAt(i))>>>0;
   const q=await sb.rpc('save_dashboard_part',{p_password:UPLOAD_PASSWORD,p_k:k,p_h:d.length+'-'+h,p_d:d});
   if(q.error){try{__pwFail(q.error);}catch(e){}throw new Error((q.error.code?q.error.code+': ':'')+(q.error.message||q.error.details||'Error al guardar'));}return d.length/1048576;},
@@ -5902,7 +5913,7 @@ function snapshot(noDet){return {
 };}
 async function saveCloud(){
   if(!sb){const why=!(CLOUD_CFG.url&&CLOUD_CFG.anonKey)?'No se encontró config.js: en GitHub debe llamarse exactamente config.js y estar en la misma carpeta que el HTML.':'No cargó la librería de Supabase (revisa internet o si algo bloquea cdn.jsdelivr.net).';notice('❌ No se pudo guardar: '+why,true);return false;}
-  if(!requestUploadAccess())return false;
+  if(!(UPLOAD_PASSWORD||requestUploadAccess()))return false;
   notice('Guardando datos en la nube…',true);
   try{
     if(!(window.RUTAS||[]).length||!(window.MAESTRO||[]).length||!(window.PRESC||[]).length){
@@ -7462,7 +7473,7 @@ $$('grClose').onclick=()=>{$$('mtGrpPanel').style.display='none';};
 $$('grAdd').onclick=()=>aplicarGrupo($$('grNom').value.trim(),Number($$('grMeta').value)||0).then(()=>{if(window.METAGRUPOS[$$('grNom').value.trim()]!=null){$$('grNom').value='';$$('grMeta').value='';}});
 $$('grTable').addEventListener('click',e=>{const b=e.target.closest('[data-gu]');if(!b)return;const inp=$$('grTable').querySelector('input[data-gr="'+b.dataset.gu.replace(/"/g,'\\"')+'"]');aplicarGrupo(b.dataset.gu,Number(inp&&inp.value)||0);});
 // ---- Selección masiva en META (pide contraseña): editar o eliminar varias personas ----
-$$('mtMassBtn').onclick=()=>{if(metaMass){metaMass=false;MSEL.clear();$$('mmForm').style.display='none';renderMetas();return;}if(!window.requestMassAccess())return;metaMass=true;renderMetas();};
+$$('mtMassBtn').onclick=async()=>{if(metaMass){metaMass=false;MSEL.clear();$$('mmForm').style.display='none';renderMetas();return;}if(!await window.requestMassAccess())return;metaMass=true;renderMetas();};
 $$('mtSelExitBtn').onclick=()=>{metaMass=false;MSEL.clear();$$('mmForm').style.display='none';renderMetas();};
 $$('mtSelAllBtn').onclick=()=>{metasFiltradas().forEach(m=>MSEL.add(mk(m)));renderMetas();};
 $$('mtSelNoneBtn').onclick=()=>{MSEL.clear();renderMetas();};
@@ -7533,7 +7544,7 @@ function hoy(){const n=isoNow();$$('asisYear').value=n.y;$$('asisWeek').value=n.
 window.__pintarAsis=function(){pintar();if(typeof selBar==='function')selBar();};
 function selBar(){const n=SEL.size;$$('selBar').style.display=massMode?'flex':'none';$$('selCount').textContent=n+' seleccionado'+(n===1?'':'s');$$('selDelBtn').disabled=!n;
  const all=$$('selAll');if(all){const vis=[...$$('usrTable').querySelectorAll('.sel-ck')];all.checked=vis.length>0&&vis.every(c=>c.checked);}}
-$$('usrMassBtn').onclick=()=>{if(massMode){massMode=false;SEL.clear();pintar();selBar();return;}if(!window.requestMassAccess())return;massMode=true;pintar();selBar();};
+$$('usrMassBtn').onclick=async()=>{if(massMode){massMode=false;SEL.clear();pintar();selBar();return;}if(!await window.requestMassAccess())return;massMode=true;pintar();selBar();};
 $$('selExitBtn').onclick=()=>{massMode=false;SEL.clear();pintar();selBar();};
 $$('selAllBtn').onclick=()=>{filtrar().forEach(r=>SEL.add(kid(r)));pintar();selBar();};
 $$('selNoneBtn').onclick=()=>{SEL.clear();pintar();selBar();};
@@ -10327,5 +10338,11 @@ $('ptReload').addEventListener('click',()=>{[OC,PC,CC,RC].forEach(o=>Object.keys
   new MutationObserver(actualizar).observe(tabla,{childList:true});
 })();
 </script>
+<style>.viewtab[data-view="segatn"],.viewtab[data-view="prodproy"],.viewtab[data-view="asignacion"],#view-segatn,#view-prodproy,#view-asignacion{display:none!important}
+#pwm{position:fixed;inset:0;z-index:2147483647;background:rgba(20,24,30,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.pwbox{background:#fff;color:#2d3139;border-radius:16px;padding:22px;width:min(380px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}.pwbox h3{margin:0 0 14px;font-size:16px}
+.pwrow{display:flex;gap:8px}.pwrow input{flex:1;min-width:0;padding:11px 14px;border:1px solid #c9ced6;border-radius:12px;font-size:15px}
+.pwbox button{border:1px solid #c9ced6;background:#fff;color:#2d3139;border-radius:999px;padding:9px 18px;font-weight:800;cursor:pointer}.pwact{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.pwbox button.ok{background:#e31b2a;border-color:#e31b2a;color:#fff}</style>
+<script>document.addEventListener('focusin',function(e){var i=e.target;if(i.tagName!=='INPUT'||i.type!=='password'||i.dataset.eye)return;i.dataset.eye=1;var b=document.createElement('button');b.type='button';b.textContent='👁 Ver contraseña';b.style.cssText='background:none;border:0;cursor:pointer;font-size:12px;color:#7a8896;align-self:flex-end';b.onclick=function(){i.type=i.type==='password'?'text':'password'};i.after(b);});</script>
 </body>
 </html>
