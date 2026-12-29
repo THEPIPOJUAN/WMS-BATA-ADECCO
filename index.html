@@ -1573,7 +1573,7 @@ body.gate-on #authBar{display:none!important}
 <style id="sup-sin-resumen">
 /* Supervisión: sin resumen ni gráficos por hora (quitar este bloque para recuperarlos) */
 #view-supervision #supTopContext,#view-supervision #supTopFilters,#view-supervision #supSummary,#view-supervision .supgrid{display:none!important}
-#supHeatTable .heatname-click{pointer-events:none;cursor:default;text-decoration:none}
+#supHeatTable .heatname-click{cursor:pointer}
 </style>
 <style>#supTop3 .t3-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}#supTop3 .t3-item{display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:1px solid #e1e7ed;border-radius:12px;padding:10px;cursor:pointer;font:inherit;color:inherit}#supTop3 .t3-item:hover,#supTop3 .t3-item.on{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb33}#supTop3 svg{width:100%;max-width:200px}#supTop3 .t3-head{display:flex;justify-content:space-between;align-items:center;margin-top:14px}#supTop3 .t3-bars{display:flex;align-items:flex-end;gap:8px;overflow-x:auto;padding:8px 2px}#supTop3 .t3-bar{flex:1 0 52px;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit}#supTop3 .t3-bar i{display:block;width:100%;background:#2563eb;border-radius:6px 6px 0 0}#supTop3 .t3-bar:hover i{background:#e31b2a}#supTop3 .t3-bar small{font-size:11px;max-width:100%;overflow:hidden;text-overflow:ellipsis}#supTop3 svg{max-width:150px}#supTop3 .t3-item{justify-content:center;padding:8px}#supTop3 .t3-uno{cursor:default}#supTop3 .t3-obs{display:flex;gap:6px;align-items:center;width:100%;max-width:340px;background:none;border:0;border-radius:6px;padding:2px 4px;font:inherit;font-size:12px;color:inherit;cursor:pointer}#supTop3 .t3-obs>span:last-child{margin-left:auto}#supTop3 .t3-obs:hover,#supTop3 .t3-obs.on{background:#2563eb1f}</style>
 <style id="as-foto">
@@ -4238,6 +4238,7 @@ function showHeatDetail(user,hour){
   const day=$('supDate').value;
   const h=Number(hour),ALL=hour==null;
   const rows=allDetails().filter(x=>x.d===day && x.u===user && (ALL||Number(x.h)===h) && (window.OPSEL==='AMBOS'||(x.op||'PICKING')===(window.OPSEL||'PICKING'))).sort((a,b)=>a.ts-b.ts);
+  window.__heatRows=rows.length;window.__heatDay=day;
   const sec=$('heatDetailSection');
   sec.style.display='block';
   $('heatDetailTitle').textContent=`Detalle: ${user} · ${labelDate(day)} · ${ALL?'todo el día':String(h).padStart(2,'0')+':00'}`;
@@ -10528,12 +10529,29 @@ function paint(){[].forEach.call(w.children,function(b){var on=b.dataset.mm===(w
 w.addEventListener('click',function(e){var b=e.target.closest('[data-mm]');if(!b)return;window.__metaMode=b.dataset.mm;paint();var c=document.querySelector('.supcat');if(c)c.dispatchEvent(new Event('change',{bubbles:true}))});paint();})();</script>
 <style>#view-planpick thead th.g0:not([class*=hl]){background:#1d4e89}#view-planpick thead th.g1:not([class*=hl]){background:#5b2a86}#view-planpick thead th.g2:not([class*=hl]){background:#0f6b5c}#view-planpick thead th.g3:not([class*=hl]){background:#8a4b08}#view-planpick thead th.g4:not([class*=hl]){background:#7a1f3d}
 #view-planpick table td.sv{background:#c6efce;color:#14532d}#view-planpick table td.sa{background:#ffeb9c;color:#5c4400}#view-planpick table td.sr{background:#ffc7ce;color:#7f1d1d}#view-planpick tr.tot{font-weight:800;background:#e9ecf1}#ppcal table{width:auto!important}</style>
-<script>(function(){var box=document.createElement('div');box.style.cssText='margin:14px 0;overflow-x:auto';
-document.addEventListener('click',function(e){var td=e.target.closest('td');if(!td)return;var t=td.closest('table'),sec=td.closest('.viewsection');if(!t||!sec||!sec.querySelector('#supHeatTable')||td.cellIndex!==0)return;
- var u=td.dataset.user||td.textContent.trim(),op=window.OPSEL==='PACKING'?'PACKING':'PICKING',days=[].map.call(t.tHead.rows[0].cells,function(c){return (c.textContent.match(/^\s*(\d\d)\/(\d\d)/)||[]).slice(1)}).filter(function(x){return x.length});
- var R={};(DATA||[]).forEach(function(r){if(r.u!==u||(r.op||'PICKING')!==op)return;if(days.length&&!days.some(function(x){return r.d.slice(5)===x[1]+'-'+x[0]}))return;var k=r.d+'|'+String(r.h).padStart(2,'0')+'|'+r.c;R[k]=(R[k]||0)+(+r.n||0)});
- var keys=Object.keys(R).sort();if(!keys.length)return;box.innerHTML='<h3></h3><table style="border-collapse:collapse;min-width:420px"><tr><th>Fecha</th><th>Hora</th><th>Categoría</th><th>Unidades</th></tr>'+keys.map(function(k){var p=k.split('|');return '<tr><td>'+p[0]+'</td><td>'+p[1]+':00</td><td>'+p[2]+'</td><td>'+Math.round(R[k]).toLocaleString('en-US')+'</td></tr>'}).join('')+'</table>';
- box.querySelector('h3').textContent='Detalle '+op+' · '+u;(t.parentNode).after(box);box.scrollIntoView({behavior:'smooth',block:'nearest'})},true);})();</script>
+<script>(function(){var box=document.createElement('section');box.className='card';box.style.cssText='margin:10px 0;overflow-x:auto;display:none';
+document.addEventListener('click',function(e){var td=e.target.closest&&e.target.closest('#supHeatTable td');if(!td)return;var name=td.cellIndex===0,hour=td.dataset.hour;if(!name&&hour==null)return;
+ var u=td.dataset.user||td.textContent.trim(),t=td.closest('table'),op=window.OPSEL||'PICKING';window.__heatRows=undefined;window.__heatDay=undefined;
+ setTimeout(function(){var sec=document.getElementById('heatDetailSection'),card=t.closest('.heatwrap')||t.parentNode;if(!sec)return;card.after(sec);sec.after(box);
+  if(window.__heatRows>0){box.style.display='none';sec.scrollIntoView({behavior:'smooth',block:'start'});return}
+  var days=[].map.call(t.tHead.rows[0].cells,function(c){return (c.textContent.match(/^\s*(\d\d)\/(\d\d)/)||[]).slice(1)}).filter(function(x){return x.length}),D=window.__heatDay;
+  var R={};(DATA||[]).forEach(function(r){if(r.u!==u||(op!=='AMBOS'&&(r.op||'PICKING')!==op))return;if(D){if(r.d!==D)return}else if(days.length&&!days.some(function(x){return r.d.slice(5)===x[1]+'-'+x[0]}))return;if(!name&&Number(r.h)!==Number(hour))return;var k=r.d+'|'+String(r.h).padStart(2,'0')+'|'+r.c;R[k]=(R[k]||0)+(+r.n||0)});
+  var keys=Object.keys(R).sort();sec.style.display='none';box.style.display='block';
+  box.innerHTML='<h3></h3><p>Resumen por hora. No hay detalle línea a línea guardado para esta selección: borra el día y vuelve a subir el archivo.</p><table style="border-collapse:collapse;min-width:420px"><thead><tr><th>Fecha</th><th>Hora</th><th>Categoría</th><th>Unidades</th></tr></thead><tbody>'+(keys.length?keys.map(function(k){var p=k.split('|');return '<tr><td>'+p[0]+'</td><td>'+p[1]+':00</td><td>'+p[2]+'</td><td>'+Math.round(R[k]).toLocaleString('en-US')+'</td></tr>'}).join(''):'<tr><td colspan="4">Sin registros</td></tr>')+'</tbody></table>';
+  box.querySelector('h3').textContent='Detalle '+op+' · '+u;box.scrollIntoView({behavior:'smooth',block:'start'})},60)},true);})();</script>
 <style>#supHeatTable td.heat-orange{background:#f8c08a!important;color:#7a3500!important}</style>
+<script>(function(){
+var sec=document.getElementById('heatDetailSection'),close=document.getElementById('closeHeatDetailBtn');if(!sec||!close)return;
+var b=document.createElement('button');b.type='button';b.className=close.className;b.textContent='⧉ Ventana nueva';close.before(b,' ');
+b.addEventListener('click',function(){
+ var w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana. Permite las ventanas emergentes para esta página.');return;}
+ var c=sec.cloneNode(true);c.style.display='block';c.querySelectorAll('button').forEach(function(x){x.remove()});
+ c.querySelectorAll('*').forEach(function(x){x.style.maxHeight='none'});
+ var css=[].map.call(document.querySelectorAll('style,link[rel=stylesheet]'),function(x){return x.outerHTML}).join('');
+ var title=(document.getElementById('heatDetailTitle')||{}).textContent||'Detalle';
+ w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><base href="'+location.href.split('#')[0]+'"><title></title>'+css+'<style>html,body{height:auto!important;overflow:auto!important;margin:0;padding:12px;background:#f5f7fa}#heatDetailSection,#heatDetailSection *{max-height:none!important}</style></head><body></body></html>');
+ w.document.close();w.document.title=title;w.document.body.className=document.body.className;w.document.body.appendChild(w.document.importNode(c,true));
+});
+})();</script>
 </body>
 </html>
