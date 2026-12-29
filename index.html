@@ -9107,7 +9107,7 @@ if(tabs){
  var head=document.createElement('div');head.className='v38-head';
  head.innerHTML='<div class="v38-logo">Bata <span>Adecco</span></div><div class="v38-sub">Logística Picking & Packing</div>';
  tabs.insertBefore(head,tabs.firstChild);
- var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy','pendtienda']],['Datos',['archivos','maestro','presc','rutas']]];
+ var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy','pendtienda','planpick']],['Datos',['archivos','maestro','presc','rutas']]];
  var saved={};try{saved=JSON.parse(store('v38open')||'{}')||{}}catch(e){}
  var GH=[];
  GR.forEach(function(g){var h=document.createElement('button');h.type='button';h.className='v38-gh';
@@ -10412,9 +10412,10 @@ var ac=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=funct
 <style>#view-planpick table{border-collapse:collapse;width:100%;font-size:12px;background:#fff;color:#2d3139}#view-planpick th,#view-planpick td{border:1px solid #d9dee5;padding:7px 5px;text-align:center;white-space:nowrap}#view-planpick thead th{background:#22262e;color:#fff}#view-planpick td input{width:70px;border:1px solid #b45f06;background:#fff8e8;color:#2d3139;border-radius:6px;padding:4px;text-align:center}#view-planpick .sc{overflow-x:auto;margin:10px 0 20px}</style>
 <script>(function(){
 var tab=document.querySelector('.viewtab[data-view=presc]'),sec=document.querySelector('.viewsection');if(!tab||!sec)return;
-var b=document.createElement('button');b.className='viewtab';b.dataset.view='planpick';b.textContent='PLAN DEL PICKING';tab.after(b);
+var b=document.createElement('button');b.className='viewtab';b.dataset.view='planpick';b.innerHTML='<span class="v38-ico" style="color:#38bdf8;background:#38bdf82e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg></span><span>SEGUIMIENTO DE PROYECCIÓN</span>';
+var ref=document.querySelector('.viewtab[data-view=repsem]')||tab;ref.after(b);
 var V=document.createElement('section');V.id='view-planpick';V.className='viewsection';sec.parentNode.appendChild(V);
-V.innerHTML='<h2>Plan del picking · Unidades vs prescrito</h2><label>Semana <input type="week"></label> <button type="button" class="btn">Guardar despacho y comentarios</button> <span></span><h3>Resumen diario</h3><div class="sc"></div><h3>Resumen semanal</h3><div class="sc"></div><small>Cantidades convertidas (incluye Pre Pack). HE: después de las 17:30; sábado, después de las 12:00. * Sin detalle de hora: todo se cuenta como normal. Capacidad ideal: 33 pickers.</small>';
+V.innerHTML='<h2>Seguimiento de Proyección · Unidades vs prescrito</h2><label>Semana <input type="week"></label> <button type="button" class="btn">Guardar despacho y comentarios</button> <span></span><h3>Resumen diario</h3><div class="sc"></div><h3>Resumen semanal</h3><div class="sc"></div><small>Cantidades convertidas (incluye Pre Pack). HE: después de las 17:30; sábado, después de las 12:00. * Sin detalle de hora: todo se cuenta como normal. Capacidad ideal: 33 pickers.</small>';
 var W=V.querySelector('input'),out=V.querySelectorAll('.sc'),msg=V.querySelector('span'),M={},loaded=false;
 var iso=function(d){return d.toISOString().slice(0,10)},add=function(s,n){var d=new Date(s+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return iso(d)};
 function monday(v){var p=v.split('-W'),j=p[0]+'-01-04',w=new Date(j+'T00:00:00Z').getUTCDay()||7;return add(j,(p[1]-1)*7-w+1)}
