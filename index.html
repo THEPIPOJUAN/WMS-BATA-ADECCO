@@ -3242,7 +3242,7 @@ function importConfigFile(file){
   };
   reader.readAsText(file);
 }
-function heatClassUser(user,day,v){if(!v)return 'heat-empty';const op=window.OPSEL==='PACKING'?'PACKING':'PICKING';if(window.__pinta&&!window.__pinta(user,day,op))return '';const mi=window.__rate?window.__rate(user,day,op):null;
+function heatClassUser(user,day,v){if(!v)return 'heat-empty';const op=window.OPSEL==='PACKING'?'PACKING':'PICKING';if(window.__pinta&&!window.__pinta(user,day,op))return '';if(op==='PACKING')return v>=400?'heat-high':(v>=300?'heat-mid':(v>=250?'heat-orange':'heat-low'));const mi=window.__rate?window.__rate(user,day,op):null;
   if(!mi)return heatClass(v);const p=v/mi;return p>=0.9?'heat-high':(p>=0.8?'heat-mid':'heat-low');}
 function heatClassDia(user,d,v,target){if(!v)return 'heat-empty';const op=window.OPSEL==='PACKING'?'PACKING':'PICKING';if(window.__pinta&&!window.__pinta(user,d,op))return '';const meta=metaUsuarioDia(user,d,op).meta||target,p=v/meta;return p>=0.9?'heat-high':(p>=0.8?'heat-mid':'heat-low');}
 function heatClass(v,meta=metaBase()){
@@ -10534,5 +10534,6 @@ document.addEventListener('click',function(e){var td=e.target.closest('td');if(!
  var R={};(DATA||[]).forEach(function(r){if(r.u!==u||(r.op||'PICKING')!==op)return;if(days.length&&!days.some(function(x){return r.d.slice(5)===x[1]+'-'+x[0]}))return;var k=r.d+'|'+String(r.h).padStart(2,'0')+'|'+r.c;R[k]=(R[k]||0)+(+r.n||0)});
  var keys=Object.keys(R).sort();if(!keys.length)return;box.innerHTML='<h3></h3><table style="border-collapse:collapse;min-width:420px"><tr><th>Fecha</th><th>Hora</th><th>Categoría</th><th>Unidades</th></tr>'+keys.map(function(k){var p=k.split('|');return '<tr><td>'+p[0]+'</td><td>'+p[1]+':00</td><td>'+p[2]+'</td><td>'+Math.round(R[k]).toLocaleString('en-US')+'</td></tr>'}).join('')+'</table>';
  box.querySelector('h3').textContent='Detalle '+op+' · '+u;(t.parentNode).after(box);box.scrollIntoView({behavior:'smooth',block:'nearest'})},true);})();</script>
+<style>#supHeatTable td.heat-orange{background:#f8c08a!important;color:#7a3500!important}</style>
 </body>
 </html>
