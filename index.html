@@ -2751,9 +2751,12 @@ self.onmessage=async(e)=>{
       sku:idx('Codigo de articulo','Código de artículo','Codigo articulo','SKU'),
       pp:idx('Und_PRE PACK.','Und PRE PACK.','PRE PACK.','PRE PACK'),
       hour:idx('hora','Hora'),
-      sku:idx('SKU'),lpn:idx('LPN'),orden:idx('Orden_ID'),ubicacion:idx('Ubicacion'),instal:idx('Instalacion'),tda:idx('Tienda'),nodet:idx('NODET'),
+      lpn:idx('LPN'),orden:idx('Orden_ID'),ubicacion:idx('Ubicacion'),instal:idx('Instalacion'),tda:idx('Tienda'),nodet:idx('NODET'),
       selection:idx('Hora de selecciÃ³n','Hora de selección','Hora de seleccion','Hora selección','Hora seleccion')
     };
+    // encabezados del WMS con tildes mal codificadas
+    const fz=re=>{const k=Object.keys(map).find(k=>re.test(k));return k===undefined?-1:map[k];};
+    [['sku',/^c.{1,4}digo de art.{1,4}culo$/i],['orden',/^n.{1,4}mero de orden$/i],['lpn',/^n.{1,4}mero de contenedor$/i],['ubicacion',/^de ubicaci.{1,4}n$/i],['ubic',/^de ubicaci.{1,4}n$/i],['instal',/^instalaci.{1,4}n de destino$/i],['selection',/^hora de selecci.{1,4}n$/i]].forEach(p=>{if(I[p[0]]<0)I[p[0]]=fz(p[1]);});
 
     let AI=null;
     if(isAllocation){
