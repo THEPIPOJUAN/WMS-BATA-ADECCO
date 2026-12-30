@@ -1745,6 +1745,7 @@ body.gate-on #authBar{display:none!important}
       <button class="viewtab" data-view="segatn">SEGUIMIENTO DE ATENCION</button>
       <button class="viewtab" data-view="prodproy">PRODUCCION VS PROYECCION</button>
       <button class="viewtab" data-view="pendtienda">PENDIENTE POR TIENDA</button>
+      <button class="viewtab" data-view="contienda">CONSULTA DE TIENDAS</button>
       <button class="viewtab" data-view="ranking">RANKING</button>
     </div>
 
@@ -2243,6 +2244,14 @@ body.gate-on #authBar{display:none!important}
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><button class="btn" id="ppRefresh" type="button">↻ Actualizar</button></div>
         <div class="pp-bar" id="ppBar"></div>
         <div id="ppBody"></div>
+      </section>
+    </div>
+    <div id="view-contienda" class="viewsection">
+      <section class="opsum"><div class="h">CONSULTA DE TIENDAS</div>
+        <div class="mod-note">Unidades convertidas (Pre Pack × cantidad del SKU). <b>Pendiente</b> y <b>Asignada</b> (en olas): última Corrida de Olas. <b>Atendida</b>: producción de picking de las 2 últimas semanas con datos.</div>
+        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="ctQ" class="pdetsel" type="search" placeholder="Códigos o nombres, separados por coma" style="min-width:280px"><details class="ct-dd" id="ctTda"></details><details class="ct-dd" id="ctRuta"></details><details class="ct-dd" id="ctCat"></details><button class="btn" id="ctClr" type="button">Quitar filtros</button><button class="btn" id="ctRe" type="button">↻ Actualizar</button></div>
+        <div class="mod-status" id="ctSt"></div>
+        <div style="max-height:640px;overflow:auto"><table id="ctT"></table></div>
       </section>
     </div>
     <div id="view-pendtienda" class="viewsection">
@@ -9114,15 +9123,15 @@ setTheme(store('v38theme')==='dark'?'dark':'light');
 /* barra lateral: 4 menús que abren o cierran sus submenús, con iconos a color */
 var tabs=$('.viewtabs',dash);
 if(tabs){
- var I={gerencia:'<path d="M5 20V10M12 20V4M19 20v-7"/>',jefatura:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',usuarios:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',supervision:'<path d="M5 15a7 7 0 0114 0"/><path d="M3 15h18v3H3z"/><path d="M12 8V5"/>',olas:'<path d="M2 10c2.5-3 4.5-3 7 0s4.5 3 7 0"/><path d="M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/><path d="M2 20c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/>',asignacion:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',ger:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',reppend:'<path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',repsem:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/>',archivos:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',maestro:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',presc:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',rutas:'<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'};
- var C={gerencia:'#4f9dff',jefatura:'#34d399',usuarios:'#fbbf24',supervision:'#fb923c',olas:'#22d3ee',asignacion:'#a78bfa',ger:'#f87171',repsem:'#f472b6',reppend:'#f59e0b',prodproy:'#14b8a6',pendtienda:'#e11d74',archivos:'#facc15',maestro:'#2dd4bf',presc:'#818cf8',rutas:'#fb7185'};
+ var I={contienda:'<path d="M3 9l1.5-5h15L21 9M3 9h18M5 9v11h6M19 9v3"/><circle cx="16" cy="16" r="3"/><path d="M18.200 18.200L21 21"/>',gerencia:'<path d="M5 20V10M12 20V4M19 20v-7"/>',jefatura:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',usuarios:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',supervision:'<path d="M5 15a7 7 0 0114 0"/><path d="M3 15h18v3H3z"/><path d="M12 8V5"/>',olas:'<path d="M2 10c2.5-3 4.5-3 7 0s4.5 3 7 0"/><path d="M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/><path d="M2 20c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/>',asignacion:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',ger:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',reppend:'<path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',repsem:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/>',archivos:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',maestro:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',presc:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',rutas:'<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'};
+ var C={gerencia:'#4f9dff',jefatura:'#34d399',usuarios:'#fbbf24',supervision:'#fb923c',olas:'#22d3ee',asignacion:'#a78bfa',ger:'#f87171',repsem:'#f472b6',reppend:'#f59e0b',prodproy:'#14b8a6',pendtienda:'#e11d74',contienda:'#38bdf8',archivos:'#facc15',maestro:'#2dd4bf',presc:'#818cf8',rutas:'#fb7185'};
  var by={};$$('.viewtab',tabs).forEach(function(bt){var v=bt.getAttribute('data-view');by[v]=bt;
   if(!$('.v38-ico',bt)){var sp=document.createElement('span');sp.className='v38-ico';sp.style.color=C[v]||'#fff';sp.style.background=(C[v]||'#ffffff')+'2e';
    sp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(I[v]||'<circle cx="12" cy="12" r="4"/>')+'</svg>';bt.insertBefore(sp,bt.firstChild)}});
  var head=document.createElement('div');head.className='v38-head';
  head.innerHTML='<div class="v38-logo">Bata <span>Adecco</span></div><div class="v38-sub">Logística Picking & Packing</div>';
  tabs.insertBefore(head,tabs.firstChild);
- var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy','pendtienda','planpick']],['Datos',['archivos','maestro','presc','rutas']]];
+ var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy','pendtienda','contienda','planpick']],['Datos',['archivos','maestro','presc','rutas']]];
  var saved={};try{saved=JSON.parse(store('v38open')||'{}')||{}}catch(e){}
  var GH=[];
  GR.forEach(function(g){var h=document.createElement('button');h.type='button';h.className='v38-gh';
@@ -10282,6 +10291,7 @@ document.addEventListener('click',()=>pop.classList.remove('open'));
 $('ptPub').addEventListener('click',publish);
 $('ptCloudLoad').addEventListener('click',async()=>{await cloudMeta();showCloud();if(!CL.meta){st('Aún no hay copia en la nube.');return;}fillDates();sel.value=CL.meta.k;updLbl();load(CL.meta.k,true,true);});
 document.querySelector('.viewtab[data-view="pendtienda"]').addEventListener('click',()=>setTimeout(async()=>{await cloudMeta();showCloud();const D=fillDates();updLbl();if(D.length&&(!S.k||D.indexOf(S.k)<0||!S.rows.length))load(sel.value);else if(!D.length)load('');},60));
+window.__ptLatest=async()=>{await cloudMeta();const D=fillDates();if(!D.length)return null;if(S.k!==D[0]||!S.rows.length){sel.value=D[0];updLbl();await load(D[0]);}return S;};
 $('ptReload').addEventListener('click',()=>{[OC,PC,CC,RC].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));const D=fillDates();updLbl();load(D.length?sel.value:'',true);});
 })();
 
@@ -10556,5 +10566,56 @@ b.addEventListener('click',function(){
  w.document.close();w.document.title=title;w.document.body.className=document.body.className;w.document.body.appendChild(w.document.importNode(c,true));
 });
 })();</script>
+<style>.ct-dd{position:relative}.ct-dd summary{cursor:pointer;padding:7px 12px;background:#fff;color:#1b2230;border:1px solid #c9d1dc;border-radius:6px}.ct-dd>div{position:absolute;z-index:20;top:100%;left:0;width:290px;max-height:320px;overflow:auto;background:#fff;color:#1b2230;border:1px solid #c9d1dc;padding:8px}.ct-dd label{display:block;padding:3px 0}.ct-dd input[type=search]{width:100%}#ctT th,#ctT td{white-space:nowrap}#ctT{width:100%;border-collapse:collapse;background:#fff;color:#1b2230;font-size:13px}#ctT th{position:sticky;top:0;height:30px;background:#26303f;color:#fff;padding:5px 9px;border:1px solid #121821}#ctT tr+tr th{top:30px}#ctT .gb{border-left:2px solid #6b7686}#ctT td{padding:6px 9px;border-bottom:1px solid #e1e7ed;text-align:center}#ctT td.l{text-align:left}#ctT tr.tt td{position:sticky;bottom:0;background:#eef2f6;font-weight:800}</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);if(!$('view-contienda'))return;
+const key=c=>String(c==null?'':c).replace(/^="?|"$/g,'').trim().replace(/^0+/,'');
+const mult=s=>{s=String(s||'').trim();return s.length===15?(parseInt(s.slice(10,12),10)||1):1;};
+const nm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f_=n=>Math.round(n).toLocaleString('es-PE');
+const week=d=>{const t=new Date(d+'T00:00:00Z'),n=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-n+3);const y=t.getUTCFullYear();return y+'-'+String(1+Math.floor((t-Date.UTC(y,0,1))/6048e5)).padStart(2,'0');};
+let list=[],weeks=[],info='',busy=false;
+const ORD=['CALZADO','ACCESORIOS','INSUMOS','UNIFORMES','OTROS'],SEL={ctTda:new Set(),ctRuta:new Set(),ctCat:new Set()},LAB={ctTda:'Tiendas',ctRuta:'Ruta',ctCat:'Categoría'};
+const etq=v=>{const n=nm(v).trim();return n.startsWith('CALZ')?'CALZADO':n.startsWith('ACC')?'ACCESORIOS':n.startsWith('INSUM')?'INSUMOS':n.startsWith('UNIF')?'UNIFORMES':'OTROS';};
+const bySku=s=>{const c=typeof categoriaFromCodigo==='function'?categoriaFromCodigo(s):'';return c==='CALZ'?'CALZADO':c.startsWith('ACC')?'ACCESORIOS':(c==='INSUMO'||c==='MATERIALES')?'INSUMOS':'OTROS';};
+const skuK=s=>String(s||'').replace(/[\s-]/g,'').toUpperCase();
+const lbl=id=>$(id).querySelector('summary').textContent=LAB[id]+(SEL[id].size?' ('+SEL[id].size+')':': todas')+' ▾';
+function dd(id,opts){$(id).innerHTML='<summary></summary><div>'+(id==='ctTda'?'<input type="search" class="pdetsel" placeholder="Buscar tienda">':'')+opts.map(o=>'<label><input type="checkbox" value="'+esc(o[0])+'"'+(SEL[id].has(o[0])?' checked':'')+'> '+esc(o[1])+'</label>').join('')+'</div>';lbl(id);}
+
+async function build(){if(busy)return;busy=true;$('ctSt').textContent='Cargando…';
+ try{const M=new Map(),SK=new Map(),get=(c,n)=>{const k=key(c);if(!k)return null;let o=M.get(k);if(!o)M.set(k,o={c:k,n:'',r:(window.rutaNombre&&window.rutaNombre(c))||'',q:{}});if(!o.n)o.n=n||(window.rutaTienda?window.rutaTienda(c):'')||'';return o;};
+  const add=(o,cat,f,v)=>{const q=o.q[cat]||(o.q[cat]={});q[f]=(q[f]||0)+v;};
+  let S=null;try{S=window.__ptLatest?await window.__ptLatest():null;}catch(e){}
+  const rows=S&&S.rows?S.rows:[],asgOk=!!(S&&S.plantOk);
+  rows.forEach(r=>{const o=get(r.cod,r.nom);if(!o)return;const cat=etq(r.x[5]);SK.set(skuK(r.sku),cat);if(r.ruta)o.r=r.ruta;add(o,cat,'pen',Math.max(0,r.penC||0));add(o,cat,'asg',r.asgC||0);});
+  const pk=(typeof allDetails==='function'?allDetails():[]).filter(x=>x.d&&(x.op||'PICKING')==='PICKING'&&key(x.instalacion));
+  weeks=[...new Set(pk.map(x=>week(x.d)))].sort().slice(-2);
+  pk.forEach(x=>{const w=week(x.d);if(weeks.indexOf(w)<0)return;const o=get(x.instalacion,x.tienda);add(o,SK.get(skuK(x.sku))||bySku(x.sku),w,(Number(x.cantidad)||0)*mult(x.sku));});
+  list=[...M.values()].sort((a,b)=>a.c.localeCompare(b.c,'es',{numeric:true}));
+  info={t:(rows.length?'Corrida: '+S.k.split('-').reverse().join('/'):'Sin Corrida de Olas disponible')+(rows.length&&!asgOk?' · sin PLANT_DE_ASIGNACION':'')+(weeks.length?'':' · sin producción de picking cargada'),pen:rows.length>0,asg:asgOk};
+  dd('ctTda',list.map(o=>[o.c,o.c+' · '+o.n]));
+  dd('ctRuta',[...new Set(list.map(o=>o.r||'(sin ruta)'))].sort().map(x=>[x,x]));
+  dd('ctCat',ORD.filter(c=>list.some(o=>o.q[c])).map(c=>[c,c]));
+  draw();
+ }finally{busy=false;}}
+function draw(){
+ const terms=nm($('ctQ').value).split(/[,;\n]+/).flatMap(t=>/^[\d\s]+$/.test(t)?t.split(/\s+/):[t.trim()]).filter(Boolean);
+ let cats=ORD.filter(c=>SEL.ctCat.size?SEL.ctCat.has(c):list.some(o=>o.q[c]));
+ const L=list.filter(o=>(!terms.length||terms.some(t=>nm(o.c+' '+o.n).includes(t)))&&(!SEL.ctTda.size||SEL.ctTda.has(o.c))&&(!SEL.ctRuta.size||SEL.ctRuta.has(o.r||'(sin ruta)'))&&(!SEL.ctCat.size||cats.some(c=>o.q[c])));
+ const W=weeks.length?weeks:[''],F=[['pen','Pendiente',info.pen],['asg','Asignada',info.asg]].concat(W.map(w=>[w,w?'Atend. Sem '+Number(w.slice(5)):'Atendida',!!w]));
+ const G=cats.map(c=>[c,[c]]);if(cats.length!==1)G.push(['TOTAL',cats]);
+ const cells=S=>G.map(g=>F.map((f,i)=>'<td'+(i?'':' class="gb"')+'>'+(f[2]?f_(S.reduce((a,o)=>a+g[1].reduce((b,c)=>b+((o.q[c]||{})[f[0]]||0),0),0)):'—')+'</td>').join('')).join('');
+ $('ctSt').textContent=info.t+' · '+f_(L.length)+' tiendas';
+ $('ctT').innerHTML='<thead><tr><th rowspan="2">Código</th><th rowspan="2">Tienda</th><th rowspan="2">Ruta</th>'+G.map(g=>'<th class="gb" colspan="'+F.length+'">'+g[0]+'</th>').join('')+'</tr><tr>'+G.map(()=>F.map((f,i)=>'<th'+(i?'':' class="gb"')+'>'+f[1]+'</th>').join('')).join('')+'</tr></thead><tbody>'+(L.length?L.map(o=>'<tr><td>'+esc(o.c)+'</td><td class="l">'+esc(o.n||'(sin nombre)')+'</td><td class="l">'+esc(o.r||'(sin ruta)')+'</td>'+cells([o])+'</tr>').join('')+'<tr class="tt"><td colspan="3">TOTAL</td>'+cells(L)+'</tr>':'<tr><td>No hay tiendas con esos filtros.</td></tr>')+'</tbody>';}
+['ctTda','ctRuta','ctCat'].forEach(id=>$(id).addEventListener('input',e=>{const t=e.target;if(t.type==='search'){const q=nm(t.value);$(id).querySelectorAll('label').forEach(l=>l.style.display=nm(l.textContent).includes(q)?'':'none');return;}t.checked?SEL[id].add(t.value):SEL[id].delete(t.value);lbl(id);draw();}));
+document.addEventListener('click',e=>document.querySelectorAll('.ct-dd[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;}));
+$('ctClr').addEventListener('click',()=>{$('ctQ').value='';Object.keys(SEL).forEach(id=>{SEL[id].clear();$(id).querySelectorAll('input').forEach(i=>{i.checked=false;if(i.type==='search')i.value='';});$(id).querySelectorAll('label').forEach(l=>l.style.display='');if($(id).firstChild)lbl(id);});if(info)draw();});
+$('ctQ').addEventListener('input',()=>{if(info)draw();});
+$('ctRe').addEventListener('click',build);
+document.querySelector('.viewtab[data-view="contienda"]').addEventListener('click',()=>setTimeout(build,60));
+})();
+</script>
 </body>
 </html>
