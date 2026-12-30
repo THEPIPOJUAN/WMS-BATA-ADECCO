@@ -2249,7 +2249,7 @@ body.gate-on #authBar{display:none!important}
     <div id="view-contienda" class="viewsection">
       <section class="opsum"><div class="h">CONSULTA DE TIENDAS</div>
         <div class="mod-note">Unidades convertidas (Pre Pack × cantidad del SKU). <b>Pendiente</b> y <b>Asignada</b> (en olas): última Corrida de Olas. <b>Atendida</b>: producción de picking de las 2 últimas semanas con datos.</div>
-        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="ctQ" class="pdetsel" type="search" placeholder="Códigos o nombres, separados por coma" style="min-width:280px"><details class="ct-dd" id="ctTda"></details><details class="ct-dd" id="ctRuta"></details><details class="ct-dd" id="ctCat"></details><button class="btn" id="ctClr" type="button">Quitar filtros</button><button class="btn" id="ctRe" type="button">↻ Actualizar</button></div>
+        <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="ctQ" class="pdetsel" type="search" placeholder="Códigos o nombres, separados por coma" style="min-width:280px"><details class="ct-dd" id="ctTda"></details><details class="ct-dd" id="ctRuta"></details><details class="ct-dd" id="ctCat"></details><button class="btn" id="ctClr" type="button">Quitar filtros</button><button class="btn" id="ctXls" type="button">⬇ Descargar Excel</button><button class="btn" id="ctRe" type="button">↻ Actualizar</button></div>
         <div class="mod-status" id="ctSt"></div>
         <div style="max-height:640px;overflow:auto"><table id="ctT"></table></div>
       </section>
@@ -10291,6 +10291,9 @@ document.addEventListener('click',()=>pop.classList.remove('open'));
 $('ptPub').addEventListener('click',publish);
 $('ptCloudLoad').addEventListener('click',async()=>{await cloudMeta();showCloud();if(!CL.meta){st('Aún no hay copia en la nube.');return;}fillDates();sel.value=CL.meta.k;updLbl();load(CL.meta.k,true,true);});
 document.querySelector('.viewtab[data-view="pendtienda"]').addEventListener('click',()=>setTimeout(async()=>{await cloudMeta();showCloud();const D=fillDates();updLbl();if(D.length&&(!S.k||D.indexOf(S.k)<0||!S.rows.length))load(sel.value);else if(!D.length)load('');},60));
+window.__ctCart=async()=>{const n=new Date(),C=await cartMap(new Date(n-n.getTimezoneOffset()*6e4).toISOString().slice(0,10));if(!C||!C.R||C.cS<0||C.cO<0||C.cK<0)return null;
+ const m=new Map(),key=(o,s)=>String(o==null?'':o).trim()+'|'+skuN(s);for(let i=C.hi+1;i<C.R.length;i++){const r=C.R[i];if(!r)continue;const s=nm(r[C.cS]);if(!s||s.indexOf('CANCEL')>=0)continue;const k=key(r[C.cO],r[C.cK]),a=m.get(k)||m.set(k,{q:0,e:new Set()}).get(k);a.e.add(s);if(!/ENVIAD|SHIPPED/.test(s))a.q+=Number(r[C.cQ])||0;}
+ return {k:C.k,m,key};};
 window.__ptLatest=async()=>{await cloudMeta();const D=fillDates();if(!D.length)return null;if(S.k!==D[0]||!S.rows.length){sel.value=D[0];updLbl();await load(D[0]);}return S;};
 $('ptReload').addEventListener('click',()=>{[OC,PC,CC,RC].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));const D=fillDates();updLbl();load(D.length?sel.value:'',true);});
 })();
@@ -10576,7 +10579,7 @@ const nm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUppe
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f_=n=>Math.round(n).toLocaleString('es-PE');
 const week=d=>{const t=new Date(d+'T00:00:00Z'),n=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-n+3);const y=t.getUTCFullYear();return y+'-'+String(1+Math.floor((t-Date.UTC(y,0,1))/6048e5)).padStart(2,'0');};
-let list=[],weeks=[],info='',busy=false;
+let list=[],weeks=[],info='',busy=false,DP=[],DA=[],last=null;
 const ORD=['CALZADO','ACCESORIOS','INSUMOS','UNIFORMES','OTROS'],SEL={ctTda:new Set(),ctRuta:new Set(),ctCat:new Set()},LAB={ctTda:'Tiendas',ctRuta:'Ruta',ctCat:'Categoría'};
 const etq=v=>{const n=nm(v).trim();return n.startsWith('CALZ')?'CALZADO':n.startsWith('ACC')?'ACCESORIOS':n.startsWith('INSUM')?'INSUMOS':n.startsWith('UNIF')?'UNIFORMES':'OTROS';};
 const bySku=s=>{const c=typeof categoriaFromCodigo==='function'?categoriaFromCodigo(s):'';return c==='CALZ'?'CALZADO':c.startsWith('ACC')?'ACCESORIOS':(c==='INSUMO'||c==='MATERIALES')?'INSUMOS':'OTROS';};
@@ -10588,13 +10591,17 @@ async function build(){if(busy)return;busy=true;$('ctSt').textContent='Cargando�
  try{const M=new Map(),SK=new Map(),get=(c,n)=>{const k=key(c);if(!k)return null;let o=M.get(k);if(!o)M.set(k,o={c:k,n:'',r:(window.rutaNombre&&window.rutaNombre(c))||'',q:{}});if(!o.n)o.n=n||(window.rutaTienda?window.rutaTienda(c):'')||'';return o;};
   const add=(o,cat,f,v)=>{const q=o.q[cat]||(o.q[cat]={});q[f]=(q[f]||0)+v;};
   let S=null;try{S=window.__ptLatest?await window.__ptLatest():null;}catch(e){}
-  const rows=S&&S.rows?S.rows:[],asgOk=!!(S&&S.plantOk);
-  rows.forEach(r=>{const o=get(r.cod,r.nom);if(!o)return;const cat=etq(r.x[5]);SK.set(skuK(r.sku),cat);if(r.ruta)o.r=r.ruta;add(o,cat,'pen',Math.max(0,r.penC||0));add(o,cat,'asg',r.asgC||0);});
+  const rows=S&&S.rows?S.rows:[],asgOk=!!(S&&S.plantOk);DP=[];DA=[];
+  rows.forEach(r=>{const o=get(r.cod,r.nom);if(!o)return;const cat=etq(r.x[5]);SK.set(skuK(r.sku),cat);if(r.ruta)o.r=r.ruta;add(o,cat,'pen',Math.max(0,r.penC||0));add(o,cat,'asg',r.asgC||0);const pe=Math.max(0,r.penC||0),as=r.asgC||0;if(pe||as)DP.push({o,cat,v:[r.ped||'',r.sku,r.x[13]||'',r.x[14]||'',pe,as]});});
+  let C=null;try{C=window.__ctCart?await window.__ctCart():null;}catch(e){}
+  const sit=x=>SIT.get(x)||['','','','SIN REPORTE DE CARTONES',''];const SIT=new Map();
   const pk=(typeof allDetails==='function'?allDetails():[]).filter(x=>x.d&&(x.op||'PICKING')==='PICKING'&&key(x.instalacion));
   weeks=[...new Set(pk.map(x=>week(x.d)))].sort().slice(-2);
-  pk.forEach(x=>{const w=week(x.d);if(weeks.indexOf(w)<0)return;const o=get(x.instalacion,x.tienda);add(o,SK.get(skuK(x.sku))||bySku(x.sku),w,(Number(x.cantidad)||0)*mult(x.sku));});
+  if(C){const left=new Map();[...pk].sort((a,b)=>b.d.localeCompare(a.d)||(b.ts||0)-(a.ts||0)).forEach(x=>{const k=C.key(x.orden,x.sku),a=C.m.get(k),n=(Number(x.cantidad)||0)*mult(x.sku),l=left.has(k)?left.get(k):(a?a.q:0),cd=Math.min(n,l),rest=n-cd,env=x.d<C.k||(a&&!a.q)?rest:0,sc=rest-env;left.set(k,l-cd);
+   SIT.set(x,[cd,env,sc,sc?'SIN CONFIRMAR':cd&&env?'ENVIADO PARCIAL':env?'ENVIADO':'EN CD',a?[...a.e].join(', '):'']);});}
+  pk.forEach(x=>{const w=week(x.d);if(weeks.indexOf(w)<0)return;const o=get(x.instalacion,x.tienda);const cat=SK.get(skuK(x.sku))||bySku(x.sku),n=(Number(x.cantidad)||0)*mult(x.sku);add(o,cat,w,n);DA.push({o,cat,v:[x.d.split('-').reverse().join('/'),Number(w.slice(5)),x.orden||'',x.lpn||'',x.sku,x.u||'',n,...sit(x)]});});
   list=[...M.values()].sort((a,b)=>a.c.localeCompare(b.c,'es',{numeric:true}));
-  info={t:(rows.length?'Corrida: '+S.k.split('-').reverse().join('/'):'Sin Corrida de Olas disponible')+(rows.length&&!asgOk?' · sin PLANT_DE_ASIGNACION':'')+(weeks.length?'':' · sin producción de picking cargada'),pen:rows.length>0,asg:asgOk};
+  info={t:(rows.length?'Corrida: '+S.k.split('-').reverse().join('/'):'Sin Corrida de Olas disponible')+(rows.length&&!asgOk?' · sin PLANT_DE_ASIGNACION':'')+(weeks.length?'':' · sin producción de picking cargada')+(C?' · Cartones: '+C.k.split('-').reverse().join('/'):' · sin reporte de CARTONES'),pen:rows.length>0,asg:asgOk};
   dd('ctTda',list.map(o=>[o.c,o.c+' · '+o.n]));
   dd('ctRuta',[...new Set(list.map(o=>o.r||'(sin ruta)'))].sort().map(x=>[x,x]));
   dd('ctCat',ORD.filter(c=>list.some(o=>o.q[c])).map(c=>[c,c]));
@@ -10607,6 +10614,7 @@ function draw(){
  const W=weeks.length?weeks:[''],F=[['pen','Pendiente',info.pen],['asg','Asignada',info.asg]].concat(W.map(w=>[w,w?'Atend. Sem '+Number(w.slice(5)):'Atendida',!!w]));
  const G=cats.map(c=>[c,[c]]);if(cats.length!==1)G.push(['TOTAL',cats]);
  const cells=S=>G.map(g=>F.map((f,i)=>'<td'+(i?'':' class="gb"')+'>'+(f[2]?f_(S.reduce((a,o)=>a+g[1].reduce((b,c)=>b+((o.q[c]||{})[f[0]]||0),0),0)):'—')+'</td>').join('')).join('');
+ last={L,cats,G,F};
  $('ctSt').textContent=info.t+' · '+f_(L.length)+' tiendas';
  $('ctT').innerHTML='<thead><tr><th rowspan="2">Código</th><th rowspan="2">Tienda</th><th rowspan="2">Ruta</th>'+G.map(g=>'<th class="gb" colspan="'+F.length+'">'+g[0]+'</th>').join('')+'</tr><tr>'+G.map(()=>F.map((f,i)=>'<th'+(i?'':' class="gb"')+'>'+f[1]+'</th>').join('')).join('')+'</tr></thead><tbody>'+(L.length?L.map(o=>'<tr><td>'+esc(o.c)+'</td><td class="l">'+esc(o.n||'(sin nombre)')+'</td><td class="l">'+esc(o.r||'(sin ruta)')+'</td>'+cells([o])+'</tr>').join('')+'<tr class="tt"><td colspan="3">TOTAL</td>'+cells(L)+'</tr>':'<tr><td>No hay tiendas con esos filtros.</td></tr>')+'</tbody>';}
 ['ctTda','ctRuta','ctCat'].forEach(id=>$(id).addEventListener('input',e=>{const t=e.target;if(t.type==='search'){const q=nm(t.value);$(id).querySelectorAll('label').forEach(l=>l.style.display=nm(l.textContent).includes(q)?'':'none');return;}t.checked?SEL[id].add(t.value):SEL[id].delete(t.value);lbl(id);draw();}));
@@ -10614,6 +10622,18 @@ document.addEventListener('click',e=>document.querySelectorAll('.ct-dd[open]').f
 $('ctClr').addEventListener('click',()=>{$('ctQ').value='';Object.keys(SEL).forEach(id=>{SEL[id].clear();$(id).querySelectorAll('input').forEach(i=>{i.checked=false;if(i.type==='search')i.value='';});$(id).querySelectorAll('label').forEach(l=>l.style.display='');if($(id).firstChild)lbl(id);});if(info)draw();});
 $('ctQ').addEventListener('input',()=>{if(info)draw();});
 $('ctRe').addEventListener('click',build);
+$('ctXls').addEventListener('click',()=>{if(!last||!last.L.length){alert('No hay información para descargar.');return;}
+ const{L,cats,G,F}=last,sum=(S,cs,k)=>Math.round(S.reduce((a,o)=>a+cs.reduce((b,c)=>b+((o.q[c]||{})[k]||0),0),0));
+ const vals=S=>G.flatMap(g=>F.map(f=>f[2]?sum(S,g[1],f[0]):''));
+ const h1=['CÓDIGO','TIENDA','RUTA'],h2=['','',''],mg=[0,1,2].map(c=>({s:{r:0,c},e:{r:1,c}}));
+ G.forEach(g=>{mg.push({s:{r:0,c:h1.length},e:{r:0,c:h1.length+F.length-1}});F.forEach((f,i)=>{h1.push(i?'':g[0]);h2.push(f[1]);});});
+ const wb=XLSX.utils.book_new(),put=(n,a,m)=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=a[a.length>1?1:0].map((x,i)=>({wch:i===1?28:15}));if(m)ws['!merges']=m;XLSX.utils.book_append_sheet(wb,ws,n);};
+ put('RESUMEN',[h1,h2,...L.map(o=>[o.c,o.n,o.r,...vals([o])]),['TOTAL','','',...vals(L)]],mg);
+ const ok=new Set(L),det=D=>D.filter(d=>ok.has(d.o)&&cats.includes(d.cat)).map(d=>[d.o.c,d.o.n,d.o.r,d.cat,...d.v]);
+ const base=['CÓDIGO','TIENDA','RUTA','CATEGORÍA'];
+ put('PENDIENTE Y ASIGNADO',[[...base,'N° ORDEN','SKU','DESCRIPCIÓN','ESTADO ORDEN','PENDIENTE','ASIGNADA'],...det(DP)]);
+ put('ATENDIDO',[[...base,'FECHA PICKING','SEMANA','N° ORDEN','LPN','SKU','USUARIO','CANT. ATENDIDA','CANT. EN CD','CANT. ENVIADA','CANT. SIN CONFIRMAR','SITUACIÓN','ESTADO CARTONES'],...det(DA)]);
+ XLSX.writeFile(wb,'CONSULTA_TIENDAS.xlsx');});
 document.querySelector('.viewtab[data-view="contienda"]').addEventListener('click',()=>setTimeout(build,60));
 })();
 </script>
