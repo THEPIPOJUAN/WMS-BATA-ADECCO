@@ -2006,6 +2006,7 @@ body.gate-on #authBar{display:none!important}
         <span class="pill">Uso operativo</span>
       </div>
 
+      <style>#supHeatTable th.name{cursor:pointer;text-decoration:underline}#supHeatTable th.name::after{content:" 🔍"}</style>
       <div class="supfbar" id="supFBar">
         <div class="supf-row"><label>Semana</label><select id="supWk"><option value="">Todas las semanas</option></select><span style="position:relative;display:inline-block"><button class="btn" id="supCalBtn" type="button">📅 Calendario</button><div class="pp-cal" id="supCal"></div></span><button class="btn" id="supAllDays" type="button">Ver todo</button></div>
         <div class="supf-row" id="supCatBtns"><label>Categoría</label><button type="button" class="supcb on" data-k="TODOS">Todos</button><button type="button" class="supcb" data-k="CALZADO">Calzado</button><button type="button" class="supcb" data-k="ACCESORIOS">Accesorios</button><button type="button" class="supcb" data-k="ACC 2">ACC 2</button><button type="button" class="supcb" data-k="INSUMOS">Insumos</button><button type="button" class="supcb" data-k="PRE PACK">Pre Pack</button><button type="button" class="supcb" data-k="SOLI PACK">Soli Pack</button></div>
@@ -4246,32 +4247,36 @@ function timeDiffClass(mins){
   return 'tdiff-red';
 }
 function showHeatDetail(user,hour){
+  const TODOS=user==='*';
   if(!user) return;
   const day=$('supDate').value;
   const h=Number(hour),ALL=hour==null;
-  const rows=allDetails().filter(x=>x.d===day && x.u===user && (ALL||Number(x.h)===h) && (window.OPSEL==='AMBOS'||(x.op||'PICKING')===(window.OPSEL||'PICKING'))).sort((a,b)=>a.ts-b.ts);
+  const vis=TODOS?new Set(lastHeatmapRows.map(r=>r.user)):null,m0=lastHeatmapRows[0],days=new Set(TODOS&&m0&&m0.mode==='day'?m0.dayKeys:[day]);
+  const rows=allDetails().filter(x=>days.has(x.d) && (TODOS?vis.has(x.u):x.u===user) && (ALL||Number(x.h)===h) && (window.OPSEL==='AMBOS'||(x.op||'PICKING')===(window.OPSEL||'PICKING'))).sort((a,b)=>String(a.u).localeCompare(String(b.u))||a.ts-b.ts);
   window.__heatRows=rows.length;window.__heatDay=day;
   const sec=$('heatDetailSection');
   sec.style.display='block';
-  $('heatDetailTitle').textContent=`Detalle: ${user} · ${labelDate(day)} · ${ALL?'todo el día':String(h).padStart(2,'0')+':00'}`;
+  $('heatDetailTitle').textContent=`Detalle: ${TODOS?'Todos los usuarios':user} · ${days.size>1?days.size+' días':labelDate([...days][0])} · ${ALL?'todas las horas':String(h).padStart(2,'0')+':00'}`;
   const empty=$('heatDetailEmpty');
   lastHeatDetailRows=rows;
-  lastHeatDetailLabel=`${user}_${day}_${ALL?'dia':String(h).padStart(2,'0')+'h'}`;
+  lastHeatDetailLabel=`${TODOS?'TODOS':user}_${day}_${ALL?'dia':String(h).padStart(2,'0')+'h'}`;
   if(!rows.length){
     $('heatDetailTable').innerHTML='';
     empty.style.display='block';
     empty.textContent='No hay detalle disponible para esta celda. El detalle línea a línea (orden, LPN, SKU, ubicación, tienda) solo se guarda cuando cargas un archivo en formato Allocation del WMS; los archivos en formato Data.csv (procesado) no traen esos campos.';
   }else{
     empty.style.display='none';
-    let prevTs=null;
+    let prevTs=null,prevK=null;
     $('heatDetailTable').innerHTML =
-      `<tr><th>Fecha</th><th>Hora</th><th>Orden</th><th>LPN origen</th><th>LPN destino</th><th>SKU</th><th>Ubicación</th><th class="num">Cantidad</th><th>Cód. instalación</th><th>Tienda</th><th>Tiempo entre lectura</th></tr>`+
+      `<tr><th>Usuario</th><th>Fecha</th><th>Hora</th><th>Orden</th><th>LPN origen</th><th>LPN destino</th><th>SKU</th><th>Ubicación</th><th class="num">Cantidad</th><th>Cód. instalación</th><th>Tienda</th><th>Tiempo entre lectura</th></tr>`+
       rows.map(r=>{
+        const k=r.u+'|'+r.d;if(k!==prevK){prevTs=null;prevK=k;}
         const diffMin = prevTs!=null ? (r.ts-prevTs)/60000 : null;
         prevTs=r.ts;
         const diffLabel = diffMin==null ? '—' : `${diffMin.toFixed(1)} min`;
         const diffCls = timeDiffClass(diffMin);
         return `<tr>
+        <td>${escapeHtml(r.u)}</td>
         <td>${labelDate(r.d)}</td>
         <td>${new Date(r.ts).toISOString().slice(11,19)}</td>
         <td>${escapeHtml(r.orden)}</td>
@@ -4295,6 +4300,8 @@ function closeHeatDetail(){
   const table=$('supHeatTable');
   if(!table) return;
   table.addEventListener('click',(e)=>{
+    const th=e.target.closest('th.name');
+    if(th){if(lastHeatmapRows.length)showHeatDetail('*',null);return;}
     const cell=e.target.closest('td');
     if(!cell) return;
     if(cell.classList.contains('heatcell-click')){
@@ -4308,12 +4315,12 @@ function closeHeatDetail(){
   const downloadBtn=$('downloadHeatDetailBtn');
   if(downloadBtn) downloadBtn.addEventListener('click',()=>{
     if(!lastHeatDetailRows.length){ alert('No hay detalle para descargar.'); return; }
-    const rows=[['Fecha','Hora','Orden','LPN_Origen','LPN_Destino','SKU','Descripcion','Ubicacion','Cantidad','Cod_Instalacion','Tienda','Minutos_Desde_Lectura_Anterior']];
-    let prevTs=null;
-    lastHeatDetailRows.forEach(r=>{
+    const rows=[['Usuario','Fecha','Hora','Orden','LPN_Origen','LPN_Destino','SKU','Descripcion','Ubicacion','Cantidad','Cod_Instalacion','Tienda','Minutos_Desde_Lectura_Anterior']];
+    let prevTs=null,prevK=null;
+    lastHeatDetailRows.forEach(r=>{const k=r.u+'|'+r.d;if(k!==prevK){prevTs=null;prevK=k;}
       const diffMin=prevTs!=null?((r.ts-prevTs)/60000).toFixed(1):'';
       prevTs=r.ts;
-      rows.push([labelDate(r.d),new Date(r.ts).toISOString().slice(11,19),r.orden,r.lpn,r.lpnd||'',r.sku,r.desc||'',r.ubicacion,r.cantidad,r.instalacion,r.tienda,diffMin]);
+      rows.push([r.u,labelDate(r.d),new Date(r.ts).toISOString().slice(11,19),r.orden,r.lpn,r.lpnd||'',r.sku,r.desc||'',r.ubicacion,r.cantidad,r.instalacion,r.tienda,diffMin]);
     });
     const csv='\uFEFF'+rows.map(x=>x.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
