@@ -1746,6 +1746,8 @@ body.gate-on #authBar{display:none!important}
       <button class="viewtab" data-view="prodproy">PRODUCCION VS PROYECCION</button>
       <button class="viewtab" data-view="pendtienda">PENDIENTE POR TIENDA</button>
       <button class="viewtab" data-view="contienda">CONSULTA DE TIENDAS</button>
+      <button class="viewtab" data-view="atepedidos">ATENCION DE PEDIDOS</button>
+      <button class="viewtab" data-view="fillrate">FILL RATE</button>
       <button class="viewtab" data-view="ranking">RANKING</button>
     </div>
 
@@ -2253,6 +2255,23 @@ body.gate-on #authBar{display:none!important}
         <div class="mod-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input id="ctQ" class="pdetsel" type="search" placeholder="Códigos o nombres, separados por coma" style="min-width:280px"><details class="ct-dd" id="ctTda"></details><details class="ct-dd" id="ctRuta"></details><details class="ct-dd" id="ctCat"></details><button class="btn" id="ctClr" type="button">Quitar filtros</button><button class="btn" id="ctXls" type="button">⬇ Descargar Excel</button><button class="btn" id="ctRe" type="button">↻ Actualizar</button></div>
         <div class="mod-status" id="ctSt"></div>
         <div style="max-height:640px;overflow:auto"><table id="ctT"></table></div>
+      </section>
+    </div>
+    <div id="view-fillrate" class="viewsection">
+<section class="opsum"><div class="h">FILL RATE por tienda y semana</div>
+<div class="mod-note"><b>Solicitado</b>: Prescripciones Semanales. <b>No atendido</b>: última Corrida de Olas. <b>Atendido</b>: solicitado − no atendido. <b>Producción</b>: picking cargado, para corroborar. Clic en una tienda para ver el detalle.</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><select id="frW" class="pdetsel"></select><input id="frQ" class="pdetsel" type="search" placeholder="Código o tienda"><button class="btn" id="frRe" type="button">↻ Actualizar</button><button class="btn" id="frX" type="button">⬇ Descargar reporte</button></div>
+<div class="mod-status" id="frSt"></div><div class="apw"><table id="frT"></table></div>
+<div id="frBox" style="display:none;margin-top:14px"><div class="h" id="frH"></div><div style="margin:8px 0"><button class="btn" id="frDX" type="button">⬇ Descargar detalle</button></div><div class="apw"><table id="frD"></table></div></div>
+</section>
+</div>
+<div id="view-atepedidos" class="viewsection">
+      <section class="opsum"><div class="h">ATENCION DE PEDIDOS</div>
+        <div class="mod-note">Pendiente convertido de la última Corrida de Olas por fecha de atención. Clic en una cantidad para ver el detalle abajo.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:start"><details class="ct-dd" id="apF"></details><details class="ct-dd" id="apS"></details><details class="ct-dd" id="apM"></details><details class="ct-dd" id="apC"></details><button class="btn" id="apClr" type="button">Quitar filtros</button></div>
+        <div class="mod-status" id="apSt"></div>
+        <div class="apw"><table id="apT"></table></div>
+        <div id="apBox" style="display:none;margin-top:14px"><div class="h" id="apH"></div><div style="display:flex;gap:8px;margin:8px 0"><details class="ct-dd" id="apK"></details><button class="btn" id="apX" type="button">⬇ Descargar detalle</button></div><div class="apw"><table id="apD"></table></div></div>
       </section>
     </div>
     <div id="view-pendtienda" class="viewsection">
@@ -9130,15 +9149,15 @@ setTheme(store('v38theme')==='dark'?'dark':'light');
 /* barra lateral: 4 menús que abren o cierran sus submenús, con iconos a color */
 var tabs=$('.viewtabs',dash);
 if(tabs){
- var I={contienda:'<path d="M3 9l1.5-5h15L21 9M3 9h18M5 9v11h6M19 9v3"/><circle cx="16" cy="16" r="3"/><path d="M18.200 18.200L21 21"/>',gerencia:'<path d="M5 20V10M12 20V4M19 20v-7"/>',jefatura:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',usuarios:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',supervision:'<path d="M5 15a7 7 0 0114 0"/><path d="M3 15h18v3H3z"/><path d="M12 8V5"/>',olas:'<path d="M2 10c2.5-3 4.5-3 7 0s4.5 3 7 0"/><path d="M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/><path d="M2 20c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/>',asignacion:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',ger:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',reppend:'<path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',repsem:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/>',archivos:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',maestro:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',presc:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',rutas:'<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'};
- var C={gerencia:'#4f9dff',jefatura:'#34d399',usuarios:'#fbbf24',supervision:'#fb923c',olas:'#22d3ee',asignacion:'#a78bfa',ger:'#f87171',repsem:'#f472b6',reppend:'#f59e0b',prodproy:'#14b8a6',pendtienda:'#e11d74',contienda:'#38bdf8',archivos:'#facc15',maestro:'#2dd4bf',presc:'#818cf8',rutas:'#fb7185'};
+ var I={atepedidos:'<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 12l2 2 4-4M8 18h8"/>',contienda:'<path d="M3 9l1.5-5h15L21 9M3 9h18M5 9v11h6M19 9v3"/><circle cx="16" cy="16" r="3"/><path d="M18.200 18.200L21 21"/>',gerencia:'<path d="M5 20V10M12 20V4M19 20v-7"/>',jefatura:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',usuarios:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4 2 4 5"/>',supervision:'<path d="M5 15a7 7 0 0114 0"/><path d="M3 15h18v3H3z"/><path d="M12 8V5"/>',olas:'<path d="M2 10c2.5-3 4.5-3 7 0s4.5 3 7 0"/><path d="M2 15c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/><path d="M2 20c2.5-3 4.5-3 7 0s4.5 3 7 0 4.5-3 6 0"/>',asignacion:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 14l2 2 4-4"/>',ger:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',reppend:'<path d="M5 3h14v18H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>',repsem:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/>',archivos:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',maestro:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.4"/>',presc:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',rutas:'<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'};
+ var C={gerencia:'#4f9dff',jefatura:'#34d399',usuarios:'#fbbf24',supervision:'#fb923c',olas:'#22d3ee',asignacion:'#a78bfa',ger:'#f87171',repsem:'#f472b6',reppend:'#f59e0b',prodproy:'#14b8a6',pendtienda:'#e11d74',contienda:'#38bdf8',atepedidos:'#f59e0b',archivos:'#facc15',maestro:'#2dd4bf',presc:'#818cf8',rutas:'#fb7185'};
  var by={};$$('.viewtab',tabs).forEach(function(bt){var v=bt.getAttribute('data-view');by[v]=bt;
   if(!$('.v38-ico',bt)){var sp=document.createElement('span');sp.className='v38-ico';sp.style.color=C[v]||'#fff';sp.style.background=(C[v]||'#ffffff')+'2e';
    sp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(I[v]||'<circle cx="12" cy="12" r="4"/>')+'</svg>';bt.insertBefore(sp,bt.firstChild)}});
  var head=document.createElement('div');head.className='v38-head';
  head.innerHTML='<div class="v38-logo">Bata <span>Adecco</span></div><div class="v38-sub">Logística Picking & Packing</div>';
  tabs.insertBefore(head,tabs.firstChild);
- var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy','pendtienda','contienda','planpick']],['Datos',['archivos','maestro','presc','rutas']]];
+ var GR=[['Dashboards',['gerencia','jefatura']],['Operación',['usuarios','supervision','olas','asignacion','ranking']],['Reportes',['ger','repsem','reppend','segatn','prodproy','pendtienda','contienda','atepedidos','fillrate','planpick']],['Datos',['archivos','maestro','presc','rutas']]];
  var saved={};try{saved=JSON.parse(store('v38open')||'{}')||{}}catch(e){}
  var GH=[];
  GR.forEach(function(g){var h=document.createElement('button');h.type='button';h.className='v38-gh';
@@ -10642,6 +10661,111 @@ $('ctXls').addEventListener('click',()=>{if(!last||!last.L.length){alert('No hay
  put('ATENDIDO',[[...base,'FECHA PICKING','SEMANA','N° ORDEN','LPN','SKU','USUARIO','CANT. ATENDIDA','CANT. EN CD','CANT. ENVIADA','CANT. SIN CONFIRMAR','SITUACIÓN','ESTADO CARTONES'],...det(DA)]);
  XLSX.writeFile(wb,'CONSULTA_TIENDAS.xlsx');});
 document.querySelector('.viewtab[data-view="contienda"]').addEventListener('click',()=>setTimeout(build,60));
+})();
+</script>
+<style>.apw{max-height:520px;overflow:auto}.apw table{border-collapse:collapse;background:#fff;color:#1b2230;font-size:12px;white-space:nowrap}.apw th{position:sticky;top:0;background:#26303f;color:#fff;padding:5px 8px;border:1px solid #121821}.apw td{padding:4px 8px;border:1px solid #e1e7ed}.apw tr.tt td{background:#eef2f6;font-weight:800}#apT td[data-k]{cursor:pointer;text-align:center;color:#0b57d0}</style>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);if(!$('view-atepedidos'))return;
+const nm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num=n=>Math.round(n).toLocaleString('es-PE'),dmy=d=>d?d.split('-').reverse().join('/'):'';
+const DN=['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'],MES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+const FER=['01-01','05-01','06-07','06-29','07-23','07-28','07-29','08-06','08-30','10-08','11-01','12-08','12-09','12-25'];
+const dow=d=>new Date(d+'T00:00:00Z').getUTCDay();
+const dlab=d=>d?dmy(d)+' '+DN[dow(d)]:'SIN FECHA';
+function fecha(sem,dia,ref){const w=parseInt(String(sem).replace(/\D/g,''),10),i=['LUNES','MARTES','MIERCOLES','JUEVES','VIERNES'].indexOf(nm(dia));if(!w||i<0)return'';
+ const mk=y=>{const j=new Date(Date.UTC(y,0,4));return j.getTime()+(-(j.getUTCDay()+6)%7+(w-1)*7+i)*864e5;};
+ const r=Date.parse(ref),Y=new Date(r).getUTCFullYear();let t=[Y-1,Y,Y+1].map(mk).sort((a,b)=>Math.abs(a-r)-Math.abs(b-r))[0];
+ let d=new Date(t);while(FER.includes(d.toISOString().slice(5,10))||d.getUTCDay()%6===0)d=new Date(d.getTime()+864e5);return d.toISOString().slice(0,10);}
+const COLS=['LIMA/PROV','RUTA','SEMANA','SEMANA-DIA','DIA DE ATENCION','ETIQUETA','RUTA ACTIVA?','HUB?','TDA DESTINO','NOMBRE TIENDA','N° ORDEN','SKU','COD ALTERNATIVO','DESCRIPCIÓN','ESTADO ORDEN','CANT. SOL','CANT. ASIG','CANT. PEND'];
+const ALL=['FECHA DE ATENCION',...COLS,'PEND. CONVERTIDO','ASIGNADA CONVERTIDA'];
+const SEL={apF:new Set(),apS:new Set(),apM:new Set(),apC:new Set()},LAB={apF:'Fecha',apS:'Semana',apM:'Mes',apC:'Categoría'},HIDE=new Set();
+let data=[],vis=[],det=[],cur=null;
+function dd(id,label,opts,on){$(id).innerHTML='<summary>'+label+' ▾</summary><div>'+opts.map(o=>'<label><input type="checkbox" value="'+esc(o[0])+'"'+(on(o[0])?' checked':'')+'> '+esc(o[1])+'</label>').join('')+'</div>';}
+const uniq=k=>[...new Set(data.map(r=>r[k]))].sort();
+function filtros(){dd('apF','Fecha',uniq('f').map(x=>[x,dlab(x)]),x=>SEL.apF.has(x));dd('apS','Semana',uniq('s').map(x=>[x,x||'(sin semana)']),x=>SEL.apS.has(x));dd('apM','Mes',uniq('m').map(x=>[x,x?MES[+x.slice(5)-1]+' '+x.slice(0,4):'(sin fecha)']),x=>SEL.apM.has(x));dd('apC','Categoría',uniq('c').map(x=>[x,x||'(sin etiqueta)']),x=>SEL.apC.has(x));
+ dd('apK','Columnas',ALL.map(c=>[c,c]),c=>!HIDE.has(c));}
+async function build(){$('apSt').textContent='Cargando…';let S=null;try{S=window.__ptLatest?await window.__ptLatest():null;}catch(e){}
+ data=(S&&S.rows?S.rows:[]).filter(r=>r.penC>0).map(r=>{const x=r.x,f=fecha(x[2]||x[3],x[4],S.k);return{f,s:String(x[2]||''),m:f.slice(0,7),c:String(x[5]||''),lp:String(x[0]||''),ruta:String(r.ruta||x[1]||''),cod:String(r.cod||''),nom:String(r.nom||''),q:r.penC,x,a:r.asgC||0};});
+ Object.values(SEL).forEach(s=>s.clear());$('apBox').style.display='none';cur=null;filtros();draw(S);}
+let corrida='';
+function draw(S){if(S&&S.k)corrida=dmy(S.k);
+ vis=data.filter(r=>[['apF','f'],['apS','s'],['apM','m'],['apC','c']].every(([i,k])=>!SEL[i].size||SEL[i].has(r[k])));
+ const F=[...new Set(vis.map(r=>r.f))].sort(),T=new Map();
+ vis.forEach(r=>{const k=[r.lp,r.ruta,r.cod].join('|');let o=T.get(k);if(!o)T.set(k,o={k,r,q:{},t:0});o.q[r.f]=(o.q[r.f]||0)+r.q;o.t+=r.q;});
+ const rows=[...T.values()].sort((a,b)=>a.r.lp.localeCompare(b.r.lp)||a.r.ruta.localeCompare(b.r.ruta)||a.r.cod.localeCompare(b.r.cod));
+ const cell=(scope,f,v)=>'<td data-k="'+esc(scope)+'" data-f="'+f+'">'+(v?num(v):'')+'</td>';
+ const total=(label,scope,L)=>'<tr class="tt"><td colspan="4">'+esc(label)+'</td>'+F.map(f=>cell(scope,f,L.reduce((a,o)=>a+(o.q[f]||0),0))).join('')+cell(scope,'*',L.reduce((a,o)=>a+o.t,0))+'</tr>';
+ let b='';[...new Set(rows.map(o=>o.r.lp))].forEach(lp=>{const L=rows.filter(o=>o.r.lp===lp);L.forEach(o=>{b+='<tr><td>'+esc(lp)+'</td><td>'+esc(o.r.ruta)+'</td><td>'+esc(o.r.cod)+'</td><td>'+esc(o.r.nom)+'</td>'+F.map(f=>cell('T:'+o.k,f,o.q[f])).join('')+cell('T:'+o.k,'*',o.t)+'</tr>';});b+=total('Total '+(lp||'(sin zona)'),'L:'+lp,L);});
+ $('apT').innerHTML=rows.length?'<tr><th>LIMA/PROV</th><th>RUTA</th><th>TDA DESTINO</th><th>NOMBRE TIENDA</th>'+F.map(f=>'<th>'+(f?dmy(f)+'<br>'+DN[dow(f)]:'SIN FECHA')+'</th>').join('')+'<th>TOTAL</th></tr>'+b+total('Total general','*',rows):'<tr><td>No hay pendientes con esos filtros.</td></tr>';
+ $('apSt').textContent=(corrida?'Corrida: '+corrida:'Sin Corrida de Olas disponible')+' · '+num(vis.reduce((a,r)=>a+r.q,0))+' unidades pendientes';detalle();}
+const val=(r,c)=>c==='FECHA DE ATENCION'?dmy(r.f):c==='PEND. CONVERTIDO'?Math.round(r.q):c==='ASIGNADA CONVERTIDA'?Math.round(r.a):(v=>v==null?'':v)(r.x[COLS.indexOf(c)]);
+function detalle(){if(!cur)return;const{k,f}=cur;det=vis.filter(r=>(f==='*'||r.f===f)&&(k==='*'||(k[0]==='L'?r.lp===k.slice(2):[r.lp,r.ruta,r.cod].join('|')===k.slice(2))));
+ const C=ALL.filter(c=>!HIDE.has(c));$('apBox').style.display='';$('apH').textContent='Detalle: '+num(det.reduce((a,r)=>a+r.q,0))+' unidades · '+det.length+' líneas'+(f==='*'?'':' · '+dlab(f));
+ $('apD').innerHTML='<tr>'+C.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+det.slice(0,1000).map(r=>'<tr>'+C.map(c=>'<td>'+esc(val(r,c))+'</td>').join('')+'</tr>').join('')+(det.length>1000?'<tr><td colspan="'+C.length+'">Se muestran 1000 líneas; la descarga trae todas.</td></tr>':'');}
+$('apT').addEventListener('click',e=>{const td=e.target.closest('td[data-k]');if(!td||!td.textContent)return;cur={k:td.dataset.k,f:td.dataset.f};detalle();$('apBox').scrollIntoView({behavior:'smooth'});});
+['apF','apS','apM','apC','apK'].forEach(id=>$(id).addEventListener('input',e=>{const t=e.target;if(id==='apK'){t.checked?HIDE.delete(t.value):HIDE.add(t.value);detalle();}else{t.checked?SEL[id].add(t.value):SEL[id].delete(t.value);draw();}}));
+$('apClr').addEventListener('click',()=>{Object.values(SEL).forEach(s=>s.clear());filtros();draw();});
+$('apX').addEventListener('click',()=>{const C=ALL.filter(c=>!HIDE.has(c));if(!det.length||!C.length)return;const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([C,...det.map(r=>C.map(c=>val(r,c)))]),'DETALLE');XLSX.writeFile(wb,'ATENCION_DE_PEDIDOS.xlsx');});
+document.querySelector('.viewtab[data-view="atepedidos"]').addEventListener('click',()=>setTimeout(build,60));
+window.__apFecha=fecha;
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);if(!$('view-fillrate'))return;
+const K=s=>String(s==null?'':s).replace(/^="?|"$/g,'').trim().toUpperCase().replace(/^0+/,'');
+const mult=s=>{s=String(s||'').trim();return s.length===15?(parseInt(s.slice(10,12),10)||1):1;};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=n=>Math.round(n).toLocaleString('es-PE'),dm=d=>String(d||'').split('-').reverse().join('/');
+let ALL=[],ROWS=[],DET=[],sel=null,info='',busy=false;
+const wk=r=>{const n=parseInt(String(r.sem).replace(/\D/g,''),10)||0,d=r.fatn||r.d;let y=+d.slice(0,4),m=+d.slice(5,7);if(n>50&&m===1)y--;if(n===1&&m===12)y++;return y+'-'+String(n).padStart(2,'0');};
+const wl=k=>'SEM '+Number(k.slice(5))+' · '+k.slice(0,4);
+const pct=o=>o.pre?Math.min(100,o.ate/o.pre*100):0;
+const col=p=>p>=95?'#c9f0d2':p>=80?'#ffe8a8':'#ffc9c9';
+const sum=L=>L.reduce((t,o)=>{['pre','pen','ate','prod'].forEach(k=>t[k]+=o[k]);return t;},{pre:0,pen:0,ate:0,prod:0});
+async function build(){if(busy)return;busy=true;$('frSt').textContent='Cargando…';
+try{const P=window.__prescAll?window.__prescAll():[];
+let S=null;try{S=window.__ptLatest?await window.__ptLatest():null;}catch(e){}
+if(!P.length||!S||!S.rows||!S.rows.length){ALL=[];info=!P.length?'Carga primero las Prescripciones Semanales.':'Carga primero la Corrida de Olas.';draw();return;}
+const pend=new Map(),prod=new Map();
+S.rows.forEach(r=>{const k=K(r.ped);if(k)pend.set(k,(pend.get(k)||0)+Math.max(0,r.penC||0));});
+(typeof allDetails==='function'?allDetails():[]).forEach(x=>{if(!x.d||(x.op||'PICKING')!=='PICKING')return;const k=K(x.orden);if(!k)return;const a=prod.get(k)||prod.set(k,{q:0,d:{}}).get(k),n=(Number(x.cantidad)||0)*mult(x.sku);a.q+=n;a.d[x.d]=(a.d[x.d]||0)+n;});
+const G=new Map();P.forEach(r=>{const k=K(r.guia),w=wk(r),id=k+'|'+w+'|'+K(r.tienda),o=G.get(id)||G.set(id,{g:k,guia:r.guia,w,cod:K(r.tienda),nom:r.nombre||'',d:r.d,et:new Set(),pre:0,pen:0,ate:0,prod:0,dias:{}}).get(id);o.pre+=Number(r.cant)||0;o.et.add(r.etiqueta||'');if(r.d>o.d)o.d=r.d;});
+const byG=new Map();G.forEach(o=>(byG.get(o.g)||byG.set(o.g,[]).get(o.g)).push(o));
+byG.forEach((L,g)=>{L.sort((a,b)=>a.d.localeCompare(b.d));const pr=prod.get(g);
+// pendiente: se reparte desde el correo más nuevo; producción: desde el más antiguo
+let p=pend.get(g)||0;for(let i=L.length-1;i>=0;i--){const o=L[i];o.pen=Math.min(o.pre,p);p-=o.pen;}
+let q=pr?pr.q:0;L.forEach((o,i)=>{o.prod=i===L.length-1?q:Math.min(o.pre,q);q-=o.prod;if(pr&&o.prod)o.dias=pr.d;
+// guía posterior a la corrida y ausente en ella: aún no evaluada, solo cuenta lo producido
+if(!pend.has(g)&&o.d>=S.k)o.pen=Math.max(0,o.pre-o.prod);o.ate=o.pre-o.pen;});});
+ALL=[...G.values()];
+const hit=ALL.filter(o=>pend.has(o.g)||prod.has(o.g)).length;
+info='Corrida: '+dm(S.k)+' · guías que cruzan con pendiente o producción: '+f(hit)+' de '+f(ALL.length);
+const W=[...new Set(ALL.map(o=>o.w))].sort().reverse(),prev=$('frW').value;
+$('frW').innerHTML='<option value="">Todas las semanas</option>'+W.map(w=>'<option value="'+w+'">'+wl(w)+'</option>').join('');
+$('frW').value=prev&&W.includes(prev)?prev:(W[0]||'');draw();
+}catch(e){ALL=[];info='Error: '+e.message;draw();}finally{busy=false;}}
+function draw(){const w=$('frW').value,q=$('frQ').value.trim().toUpperCase(),M=new Map();
+ALL.filter(o=>(!w||o.w===w)&&(!q||(o.cod+' '+o.nom).toUpperCase().includes(q))).forEach(o=>{const id=o.w+'|'+o.cod;(M.get(id)||M.set(id,{id,w:o.w,cod:o.cod,nom:o.nom,L:[]}).get(id)).L.push(o);});
+ROWS=[...M.values()].map(r=>Object.assign(r,sum(r.L))).sort((a,b)=>b.w.localeCompare(a.w)||pct(a)-pct(b));
+const cells=o=>'<td>'+f(o.pre)+'</td><td>'+f(o.pen)+'</td><td>'+f(o.ate)+'</td><td>'+f(o.prod)+'</td><td>'+f(o.prod-o.ate)+'</td><td style="background:'+col(pct(o))+'"><b>'+pct(o).toFixed(1)+'%</b></td>';
+$('frSt').textContent=info;
+$('frT').innerHTML=ROWS.length?'<thead><tr><th>Semana</th><th>Código</th><th>Tienda</th><th>Solicitado</th><th>No atendido</th><th>Atendido</th><th>Producción</th><th>Dif. (Prod − Atend)</th><th>Fill rate</th></tr></thead><tbody>'+ROWS.map(r=>'<tr data-id="'+esc(r.id)+'" style="cursor:pointer"><td>'+wl(r.w)+'</td><td>'+esc(r.cod)+'</td><td>'+esc(r.nom)+'</td>'+cells(r)+'</tr>').join('')+'<tr class="tt"><td colspan="3">TOTAL</td>'+cells(sum(ROWS))+'</tr></tbody>':'';
+detail();}
+const HD=['SEMANA','CÓDIGO','TIENDA','GUÍA','FECHA CORREO','CATEGORÍA','SOLICITADO','NO ATENDIDO','ATENDIDO','PRODUCCIÓN','FILL RATE %','DÍAS ATENDIDOS (und)'];
+const line=o=>[wl(o.w),o.cod,o.nom,o.guia,dm(o.d),[...o.et].join(', '),o.pre,o.pen,o.ate,o.prod,+pct(o).toFixed(1),Object.keys(o.dias).sort().map(d=>dm(d)+' ('+Math.round(o.dias[d])+')').join(', ')];
+function detail(){const r=ROWS.find(x=>x.id===sel);$('frBox').style.display=r?'':'none';if(!r){DET=[];return;}
+DET=r.L.map(line);$('frH').textContent=r.cod+' · '+r.nom+' · '+wl(r.w);
+$('frD').innerHTML='<thead><tr>'+HD.slice(3).map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+DET.map(a=>'<tr>'+a.slice(3).map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody>';}
+function xl(name,sheets){const wb=XLSX.utils.book_new();sheets.forEach(([n,a])=>{const ws=XLSX.utils.aoa_to_sheet(a);ws['!cols']=a[0].map(()=>({wch:18}));XLSX.utils.book_append_sheet(wb,ws,n);});XLSX.writeFile(wb,name);}
+$('frT').addEventListener('click',e=>{const t=e.target.closest('tr[data-id]');if(!t)return;sel=t.dataset.id;detail();$('frBox').scrollIntoView({behavior:'smooth'});});
+$('frW').addEventListener('change',draw);$('frQ').addEventListener('input',draw);$('frRe').addEventListener('click',build);
+$('frX').addEventListener('click',()=>{if(!ROWS.length)return alert('No hay información para descargar.');
+xl('FILL_RATE.xlsx',[['RESUMEN',[['SEMANA','CÓDIGO','TIENDA','SOLICITADO','NO ATENDIDO','ATENDIDO','PRODUCCIÓN','FILL RATE %'],...ROWS.map(r=>[wl(r.w),r.cod,r.nom,r.pre,r.pen,r.ate,r.prod,+pct(r).toFixed(1)])]],['DETALLE',[HD,...ROWS.flatMap(r=>r.L.map(line))]]]);});
+$('frDX').addEventListener('click',()=>{if(DET.length)xl('FILL_RATE_TIENDA.xlsx',[['DETALLE',[HD,...DET]]]);});
+document.querySelector('.viewtab[data-view="fillrate"]').addEventListener('click',()=>setTimeout(build,60));
 })();
 </script>
 </body>
