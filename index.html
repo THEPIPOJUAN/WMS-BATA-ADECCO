@@ -2123,7 +2123,7 @@ body.gate-on #authBar{display:none!important}
 
     <div id="view-olas" class="viewsection">
       <section class="opsum"><div class="h">Corrida de Olas</div>
-        <div class="mod-note">El stock se asigna primero a rutas activas (RUTA ACTIVA? = SI): primero LIMA, empezando por las rutas con día más cercano a la corrida (jueves: viernes y lunes), y luego PROVINCIA con el mismo criterio. Si sobra stock, sigue RUTA ACTIVA? = NO en el mismo orden. BUFFER-A-B es el último área en asignar: solo se usa si el resto del stock no alcanza (ACCION = STOCK EN BUFFER-A-B). El archivo debe tener las hojas PEND, STOCK y RUTA Y PRIORIDAD (con las columnas RUTA ACTIVA? y ALMAC).</div><div class="mod-note">El <b>día de la corrida</b> es el día en que subes el Excel.</div>
+        <div class="mod-note">El stock se asigna primero a rutas activas (RUTA ACTIVA? = SI): primero LIMA, empezando por las rutas con día más cercano a la corrida (jueves: viernes y lunes), y luego PROVINCIA con el mismo criterio. Si sobra stock, sigue RUTA ACTIVA? = NO en el mismo orden. BUFFER-A-B es el último área en asignar: solo se usa si el resto del stock no alcanza (ACCION = STOCK EN BUFFER-A-B). El archivo debe tener las hojas PEND, STOCK y RUTA Y PRIORIDAD (con las columnas RUTA ACTIVA? y ALMAC). Si además trae la hoja RESERVA, la descarga agrega RESERVA 2DA OLA y DETALLE 2DA OLA.</div><div class="mod-note">El <b>día de la corrida</b> es el día en que subes el Excel.</div>
         <div class="mod-actions"><label class="btn">📂 Cargar PEND-STOCK-RUTA<input id="olaInput2" type="file" accept=".xlsx" hidden></label><button class="btn" id="olaDownloadBtn2" type="button">⬇ Descargar corrida (Excel)</button></div>
         <div class="mod-status" id="olaStatus2">Sin archivo de corrida cargado.</div>
         <div class="heatbox" style="max-height:520px"><table class="heatmap" id="olaTable"></table></div>
@@ -2261,7 +2261,7 @@ body.gate-on #authBar{display:none!important}
 <section class="opsum"><div class="h">FILL RATE por tienda y semana</div>
 <div class="mod-note"><b>Solicitado</b>: Prescripciones Semanales. <b>No atendido</b>: última Corrida de Olas. <b>Atendido</b>: solicitado − no atendido. <b>Producción</b>: picking cargado, para corroborar. Clic en una tienda para ver el detalle.</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><select id="frW" class="pdetsel"></select><input id="frQ" class="pdetsel" type="search" placeholder="Código o tienda"><button class="btn" id="frRe" type="button">↻ Actualizar</button><button class="btn" id="frX" type="button">⬇ Descargar reporte</button></div>
-<div class="mod-status" id="frSt"></div><div class="apw"><table id="frT"></table></div>
+<div class="mod-status" id="frSt"></div><div id="frK" style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"></div><div class="apw"><table id="frT"></table></div>
 <div id="frBox" style="display:none;margin-top:14px"><div class="h" id="frH"></div><div style="margin:8px 0"><button class="btn" id="frDX" type="button">⬇ Descargar detalle</button></div><div class="apw"><table id="frD"></table></div></div>
 </section>
 </div>
@@ -6428,7 +6428,7 @@ function run(wb,fecha){
  const P=XLSX.utils.sheet_to_json(sheet(wb,'PEND'),{header:1,raw:true,defval:null}).slice(1);
  const S=XLSX.utils.sheet_to_json(sheet(wb,'STOCK'),{header:1,raw:true,defval:null}).slice(1);
  const R=XLSX.utils.sheet_to_json(sheet(wb,'RUTA Y PRIORIDAD'),{raw:true,defval:null});
- return runD(P,S,R,fecha);}
+ const O=runD(P,S,R,fecha),rn=wb.SheetNames.find(n=>/RESERVA/i.test(n));if(rn)O.reserva=XLSX.utils.sheet_to_json(wb.Sheets[rn],{header:1,defval:''});return O;}
 // día de la corrida (1=LUNES … 5=VIERNES; sábado y domingo cuentan como viernes) y cercanía de la ruta en días hábiles
  const DSEM=['LUNES','MARTES','MIERCOLES','JUEVES','VIERNES'];
  function diaCorrida(f){const d=f?new Date(String(f).slice(0,10)+'T12:00:00'):new Date(),w=d.getDay();return (w===0||w===6)?5:w;}
@@ -6454,7 +6454,7 @@ function run(wb,fecha){
  R.forEach(r=>{const o={};Object.keys(r).forEach(k=>o[norm(k)]=r[k]);const ord=Number(o['ORDEN']);if(isNaN(ord)||rm.has(ord))return;
   o.__act=kAct?norm(r[kAct]):'SI';o.__hub=(kAlm&&norm(r[kAlm])==='HUB')?'HUB':'Regular';rm.set(ord,o);});
  // SEMANA-DIA → día de atención: la semana empieza el viernes (el correo del viernes se atiende el lunes); solo se proyecta de lunes a viernes
- const DATN={VIERNES:'LUNES',LUNES:'MARTES',MARTES:'MIÉRCOLES',MIERCOLES:'JUEVES',JUEVES:'VIERNES'},sinD=new Set(),atn=d=>{const k=norm(d);if(!k)return '';const v=DATN[k];if(!v)sinD.add(String(d));return v||'';};
+ const DATN={VIERNES:'LUNES',SABADO:'LUNES',DOMINGO:'LUNES',LUNES:'MARTES',MARTES:'MIÉRCOLES',MIERCOLES:'JUEVES',JUEVES:'VIERNES'},sinD=new Set(),atn=d=>{const k=norm(d);if(!k)return '';const v=DATN[k];if(!v)sinD.add(String(d));return v||'';};
   const kDes=hd.find(k=>/DESPACHO/.test(norm(k)));
   let cruce=0,pendN=0;
  const rows=P.filter(r=>r[0]!=null||r[2]!=null).map(r=>{
@@ -6467,7 +6467,7 @@ function run(wb,fecha){
    a:niv.has(sku)?best(niv.get(sku)):'',ab:nbf.has(sku)?best(nbf.get(sku)):'',aa:nivAB.has(sku)?best(nivAB.get(sku)):''};});
   rows.forEach((r,i)=>{const z=norm(r.lp);r.pz=z.startsWith('LIMA')?0:z.startsWith('PROV')?1:2;
    const ru=rm.get(r.no)||{};let d=kDes?diasRuta(ru[norm(kDes)]):[];if(!d.length)d=diasRuta(r.ruta);if(!d.length&&window.rutaNombre)d=diasRuta(window.rutaNombre(r.tda));
-   if(!d.length&&typeof STORE_TABLE!=='undefined'){const t=STORE_TABLE[String(r.tda==null?'':r.tda).replace(/\D/g,'')];if(t)d=diasRuta(t[2]);}
+   if(!d.length&&typeof STORE_TABLE!=='undefined'){const c=String(r.tda==null?'':r.tda).replace(/\D/g,''),t=STORE_TABLE[c]||STORE_TABLE[String(50000+ +c)];if(t)d=diasRuta(t[2]);}
    r.pd=cerca(d,hoyC);if(!d.length&&r.pend>0&&r.pz===0)sinRutaDia++;});
   if(sinRutaDia)avisos.push(sinRutaDia+' línea(s) sin día de ruta (van al final de su zona)');
   // validación: las órdenes de PEND deben cruzar con RUTA Y PRIORIDAD y debe haber pendientes
@@ -6481,6 +6481,7 @@ function run(wb,fecha){
  // orden de consumo de stock: ruta activa SI antes que NO → LIMA antes que PROVINCIA → día de ruta más cercano → HUB → ORDEN de ruta → N° orden → SKU
  const cmp=(a,b)=>a<b?-1:a>b?1:0;
  rows.sort((x,y)=>(x.pa-y.pa)||(x.pz-y.pz)||(x.pd-y.pd)||(x.ph-y.ph)||(x.on-y.on)||((x.no||0)-(y.no||0))||cmp(x.sku,y.sku));
+ rows.forEach((r,i)=>r.k=i);
  const rest=new Map(rT),abr=new Map(aT),acc={'ACTIVO PARA PICKING':0,'TDAS PARADAS':0,'STOCK EN BUFFER-A-B':0,'SIN STOCK ACTIVO':0};let si=0,no_=0;
  rows.forEach(r=>{const e=norm(r.etq);r.bf=false;
   if(e==='INSUMOS'||e==='UNIFORMES'){r.A=e;r.AB=e;r.ok=true;}
@@ -6492,9 +6493,45 @@ function run(wb,fecha){
  // salida: ordenada por NIVEL (PISO), RUTA, N° orden, SKU
  const srt=rows.slice().sort((x,y)=>cmp(x.A,y.A)||((x.ruta===''?1:0)-(y.ruta===''?1:0))||cmp(String(x.ruta),String(y.ruta))||((x.no||0)-(y.no||0))||cmp(x.sku,y.sku));
  const H=['LIMA/PROV','RUTA','SEMANA','SEMANA-DIA','DIA DE ATENCION','ETIQUETA','RUTA ACTIVA?','HUB?','TDA DESTINO','NOMBRE TIENDA','N° ORDEN','SKU','COD ALTERNATIVO','DESCRIPCIÓN','ESTADO ORDEN','CANT. SOL','CANT. ASIG','CANT. PEND','PEND. CONVERTIDO','NIVEL (PISO)','NIVEL + BUFFER','DISP. CONVERTIDO','ACCION','PRIORIDAD'];
- const out=srt.map(r=>[r.lp,r.ruta,r.s6,r.sd,r.da,r.etq,r.act,r.hub,r.tda,r.nom,r.no,r.sku,r.ca,r.desc,r.est,r.sol,r.asg,r.pend,r.pc,r.A,r.AB,r.disp,r.ac,r.pri]);
+ const out=srt.map(r=>[r.lp,r.ruta,r.s6,r.sd,r.da,r.etq,r.act,r.hub,r.tda,r.nom,r.no,r.sku,r.ca,r.desc,r.est,r.sol,r.asg,r.pend,r.pc,r.A,r.AB,r.disp,r.ac,r.pri,r.k]);
  return {H,out,si,no:no_,acc,avisos,cruce:Math.round(cruce/rows.length*100),total:rows.length,dia:DSEM[hoyC-1],prox:[1,2].map(i=>DSEM[(hoyC-1+i)%5])};
 }
+window.__cruceReserva=(()=>{
+const AREA={SEL:['EN ALTOS','SI',1],RECEP:['EN PATIO','SI',2],INS:['INSUMOS','NO',3],MZM:['PERDIDO','NO',4],AEREO:['PERDIDO','NO',5],DEV:['NO DISPONIBLE','NO',6],PISO:['NO DISPONIBLE','NO',6],SIN:['NO DISPONIBLE','NO',6]};
+const info=a=>AREA[a]||(a.startsWith('MERMA')?['MERMA','NO',7]:['SIN DEFINIR','NO',8]);
+const mult=s=>s.length===15?(parseInt(s.slice(10,12),10)||1):1;
+const cel=v=>String(v||'').trim().replace(/^="?|"$/g,'');
+function csv(t){const R=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'');for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h==='"'){if(t[i+1]==='"'){c+='"';i++;}else q=false;}else c+=h;}else if(h==='"'&&c==='')q=true;else if(h==='"'&&c==='='){c='';q=true;}else if(h===';'){r.push(c);c='';}else if(h==='\n'){r.push(c.replace(/\r$/,''));R.push(r);r=[];c='';}else c+=h;}if(c||r.length){r.push(c);R.push(r);}return R;}
+// L: [{no,tda,nom,act,sku,desc,falta(pares),k(prioridad)}]
+const fix=v=>{v=String(v==null?'':v);if(/[\u00c3\u00c2]/.test(v))try{return decodeURIComponent(escape(v));}catch(e){}return v;};
+return function(data,L){
+ const R=typeof data==='string'?csv(data):data,H=R[0].map(s=>fix(s).trim()),ix=n=>{const i=H.findIndex(h=>h.toUpperCase().endsWith(n));if(i<0)throw new Error('Falta la columna '+n+' en la reserva');return i;};
+ const cA=ix('REA DE UBICACIÓN'),cU=ix('TEXTO MOSTRADO'),cS=ix('ARTÍCULO'),cQ=ix('CANTIDAD ACTUAL'),cG=ix('CANTIDAD ASIGNADA');
+ const need=new Map(),desc=new Map();L.forEach(l=>{need.set(l.sku,(need.get(l.sku)||0)+l.falta);desc.set(l.sku,l.desc);});
+ const locs=new Map(),where=new Map(),pal=new Map();
+ // total de pares que tiene cada paleta (ubicación), incluidos los artículos que no se piden
+ R.slice(1).forEach(r=>{const k=cel(r[cA]).toUpperCase()+'|'+cel(r[cU]),n=Math.max(0,(+cel(r[cQ]).replace(/,/g,'')||0)-(+cel(r[cG]).replace(/,/g,'')||0));pal.set(k,(pal.get(k)||0)+n*mult(cel(r[cS])));});
+ R.slice(1).forEach(r=>{const s=cel(r[cS]);if(!need.has(s))return;const a=cel(r[cA]).toUpperCase(),u=cel(r[cU]),n=Math.max(0,(+cel(r[cQ]).replace(/,/g,'')||0)-(+cel(r[cG]).replace(/,/g,'')||0));if(!n)return;
+  const [lug,ok,ord]=info(a),m=mult(s),w=where.get(s)||where.set(s,{}).get(s);w[lug]=(w[lug]||0)+n*m;
+  if(ok!=='SI')return;const k=a+'|'+u,o=locs.get(k)||locs.set(k,{a,u,lug,ord,sk:new Map()}).get(k);o.sk.set(s,(o.sk.get(s)||0)+n);});
+ const rem=new Map(need),pick=[],got=new Map();
+ // en cada paso se toma la ubicación que cubre más pares pendientes (primero ORDEN 1, luego 2)
+ const val=o=>{let v=0,c=0;o.sk.forEach((n,s)=>{const m=mult(s),q=Math.min(n,Math.floor((rem.get(s)||0)/m));if(q>0){v+=q*m;c++;}});return[v,c];};
+ [1,2].forEach(ord=>{let C=[...locs.values()].filter(o=>o.ord===ord).map(o=>({o,v:val(o)}));const cmp=(x,y)=>y.v[0]-x.v[0]||y.v[1]-x.v[1]||x.o.u.localeCompare(y.o.u);C.sort(cmp);
+  while(C.length){const t=C.shift();t.v=val(t.o);if(!t.v[0])continue;if(C.length&&cmp(t,C[0])>0){let i=0,j=C.length;while(i<j){const h=(i+j)>>1;if(cmp(C[h],t)<0)i=h+1;else j=h;}C.splice(i,0,t);continue;}
+   t.o.sk.forEach((n,s)=>{const m=mult(s),q=Math.min(n,Math.floor((rem.get(s)||0)/m));if(q<=0)return;rem.set(s,rem.get(s)-q*m);const g=got.get(s)||got.set(s,[]).get(s);g.push({u:t.o.u,p:q*m});pick.push([t.o.ord,t.o.a,t.o.lug,t.o.u,s,desc.get(s),n,m,q,q*m,t.v[0]]);});}});
+ pick.sort((a,b)=>a[0]-b[0]||b[10]-a[10]||String(a[3]).localeCompare(String(b[3]))||a[4].localeCompare(b[4]));
+ pick.forEach(p=>{const t=pal.get(p[1]+'|'+p[3])||0;p.push(t,t?p[10]/t:0);});
+ const pool=new Map([...got].map(([s,g])=>[s,g.map(x=>Object.assign({},x))]));let full=0,part=0,par=0;
+ const det=L.slice().sort((a,b)=>a.k-b.k).map(l=>{const g=pool.get(l.sku)||[],m=mult(l.sku),U=[];let q=0;for(const x of g){if(q>=l.falta)break;const t=Math.min(x.p,l.falta-q);if(t<=0)continue;x.p-=t;q+=t;U.push(x.u);}
+  const e=q>=l.falta?'COMPLETO':q?'PARCIAL':'SIN RESERVA';if(e==='COMPLETO')full++;else if(q)part++;par+=q;return[l.act,l.tda,l.nom,l.no,l.sku,l.desc,l.falta,q,l.falta-q,U.join(', '),e];});
+ const LG=['EN ALTOS','EN PATIO','INSUMOS','PERDIDO','NO DISPONIBLE','MERMA','SIN DEFINIR'];
+ const don=[...need].map(([s,n])=>{const w=where.get(s)||{};return[s,desc.get(s),n,...LG.map(g=>w[g]||0),n-rem.get(s),rem.get(s)];}).sort((a,b)=>b[2]-a[2]);
+ const tot=[...need.values()].reduce((a,b)=>a+b,0);
+ return{res:{falta:tot,cubre:par,ubic:new Set(pick.map(p=>p[3])).size,full,part,lineas:L.length},
+ sheets:[['RESERVA 2DA OLA',[['ORDEN','ÁREA','LUGAR','UBICACIÓN','SKU','DESCRIPCIÓN','CAJAS/UND EN UBICACIÓN','PARES X CAJA','CAJAS/UND A BAJAR','PARES A BAJAR','PARES A USAR DE LA PALETA','TOTAL PARES EN PALETA','% USO DE PALETA'],...pick]],
+ ['DETALLE 2DA OLA',[['RUTA ACTIVA?','TDA DESTINO','NOMBRE TIENDA','N° ORDEN','SKU','DESCRIPCIÓN','PARES FALTANTES','CUBRE RESERVA','QUEDA FALTANTE','UBICACIONES','ESTADO'],...det]]]};
+};})();
 window.__olaRunWb=(wb,f)=>run(wb,f);window.__olaRunRows=(P,S,R)=>runD(P,S,R);
 const inp=document.getElementById('olaInput'),st=document.getElementById('olaStatus'),btn=document.getElementById('olaDownloadBtn');
 async function procOla(e){
@@ -6513,7 +6550,9 @@ inp.addEventListener('change',procOla);const inp2=document.getElementById('olaIn
 btn.addEventListener('click',()=>{if(!OUT)return;
  const ORD=[0,1,23,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22],WCH=[10,10,9,16,16,12,12,10,12,24,12,18,16,30,12,10,10,10,14,14,16,14,22,11];
  const ws=XLSX.utils.aoa_to_sheet([ORD.map(i=>OUT.H[i])].concat(OUT.out.map(r=>ORD.map(i=>r[i]))));ws['!cols']=ORD.map(i=>({wch:WCH[i]}));
- const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DETALLE OLAS WMS');XLSX.writeFile(wb,'CORRIDA_OLA_WMS.xlsx');});
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'DETALLE OLAS WMS');
+  if(OUT.reserva){try{const L=OUT.out.filter(r=>r[22]==='SIN STOCK ACTIVO'&&r[18]>0).map(r=>({no:r[10],tda:r[8],nom:r[9],act:r[6],sku:String(r[11]).trim(),desc:r[13],falta:Number(r[18]),k:r[24]}));
+   window.__cruceReserva(OUT.reserva,L).sheets.forEach(([n,a])=>{const w=XLSX.utils.aoa_to_sheet(a);w['!cols']=a[0].map(()=>({wch:18}));if(n==='RESERVA 2DA OLA')for(let i=1;i<a.length;i++){const c=w[XLSX.utils.encode_cell({r:i,c:a[0].length-1})];if(c)c.z='0.0%';}XLSX.utils.book_append_sheet(wb,w,n);});}catch(e){alert('Reserva: '+e.message);}}XLSX.writeFile(wb,'CORRIDA_OLA_WMS.xlsx');});
 })();
 </script>
 <script>
@@ -10760,12 +10799,20 @@ const W=[...new Set(ALL.map(o=>o.w))].sort().reverse(),prev=$('frW').value;
 $('frW').innerHTML='<option value="">Todas las semanas</option>'+W.map(w=>'<option value="'+w+'">'+wl(w)+'</option>').join('');
 $('frW').value=prev&&W.includes(prev)?prev:(W[0]||'');draw();
 }catch(e){ALL=[];info='Error: '+e.message;draw();}finally{busy=false;}}
+function geo(c){const n=String(c).replace(/\D/g,''),t=(typeof STORE_TABLE!=='undefined'&&(STORE_TABLE[n]||STORE_TABLE[String(50000+ +n)]))||null;
+const z=String((window.rutaZona&&window.rutaZona(c))||(t&&t[0])||'').toUpperCase(),o=z.startsWith('LIMA')?0:z.startsWith('PROV')?1:2;
+return{o,zona:o===0?'LIMA':o===1?'PROVINCIA':'SIN ZONA',tr:o===1?String((window.rutaNombre&&window.rutaNombre(c))||(t&&t[2])||'').toUpperCase():''};}
+function cards(){const T=sum(ROWS),p=pct(T),C=(t,v,x)=>'<div style="flex:1;min-width:130px;border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px 12px"><div style="font-size:12px;opacity:.7">'+t+'</div><div style="font-size:22px;font-weight:700">'+v+'</div><div style="font-size:12px;opacity:.7">'+(x||'&nbsp;')+'</div></div>';
+const zn=i=>{const L=ROWS.filter(r=>r.o===i),t=sum(L);return C('Atención '+(i?'Provincia':'Lima'),L.length?pct(t).toFixed(1)+'%':'—',f(t.ate)+' de '+f(t.pre));};
+$('frK').innerHTML=ROWS.length?'<div style="border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px;width:200px;text-align:center"><svg viewBox="0 0 120 68" width="180" role="img" aria-label="Atención '+p.toFixed(1)+'%"><path d="M12 60A48 48 0 0 1 108 60" fill="none" stroke="rgba(128,128,128,.25)" stroke-width="14"/><path d="M12 60A48 48 0 0 1 108 60" fill="none" stroke="'+(p>=95?'#1e9e4a':p>=80?'#e0a100':'#d23b3b')+'" stroke-width="14" pathLength="100" stroke-dasharray="'+p.toFixed(1)+' 100"/><text x="60" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">'+p.toFixed(1)+'%</text></svg><div style="font-size:12px">% de atención</div></div>'
++C('Solicitado',f(T.pre),new Set(ROWS.map(r=>r.cod)).size+' tiendas')+C('Atendido',f(T.ate))+C('No atendido',f(T.pen))+C('Producción',f(T.prod),'Dif. '+f(T.prod-T.ate))+zn(0)+zn(1):'';}
 function draw(){const w=$('frW').value,q=$('frQ').value.trim().toUpperCase(),M=new Map();
 ALL.filter(o=>(!w||o.w===w)&&(!q||(o.cod+' '+o.nom).toUpperCase().includes(q))).forEach(o=>{const id=o.w+'|'+o.cod;(M.get(id)||M.set(id,{id,w:o.w,cod:o.cod,nom:o.nom,L:[]}).get(id)).L.push(o);});
-ROWS=[...M.values()].map(r=>Object.assign(r,sum(r.L))).sort((a,b)=>b.w.localeCompare(a.w)||pct(a)-pct(b));
+ROWS=[...M.values()].map(r=>Object.assign(r,sum(r.L),geo(r.cod))).sort((a,b)=>b.w.localeCompare(a.w)||a.o-b.o||a.tr.localeCompare(b.tr)||(+a.cod-+b.cod)||a.cod.localeCompare(b.cod));
+cards();
 const cells=o=>'<td>'+f(o.pre)+'</td><td>'+f(o.pen)+'</td><td>'+f(o.ate)+'</td><td>'+f(o.prod)+'</td><td>'+f(o.prod-o.ate)+'</td><td style="background:'+col(pct(o))+'"><b>'+pct(o).toFixed(1)+'%</b></td>';
 $('frSt').textContent=info;
-$('frT').innerHTML=ROWS.length?'<thead><tr><th>Semana</th><th>Código</th><th>Tienda</th><th>Solicitado</th><th>No atendido</th><th>Atendido</th><th>Producción</th><th>Dif. (Prod − Atend)</th><th>Fill rate</th></tr></thead><tbody>'+ROWS.map(r=>'<tr data-id="'+esc(r.id)+'" style="cursor:pointer"><td>'+wl(r.w)+'</td><td>'+esc(r.cod)+'</td><td>'+esc(r.nom)+'</td>'+cells(r)+'</tr>').join('')+'<tr class="tt"><td colspan="3">TOTAL</td>'+cells(sum(ROWS))+'</tr></tbody>':'';
+$('frT').innerHTML=ROWS.length?'<thead><tr><th>Semana</th><th>Zona</th><th>Ruta / Transporte</th><th>Código</th><th>Tienda</th><th>Solicitado</th><th>No atendido</th><th>Atendido</th><th>Producción</th><th>Dif. (Prod − Atend)</th><th>Fill rate</th></tr></thead><tbody>'+ROWS.map(r=>'<tr data-id="'+esc(r.id)+'" style="cursor:pointer"><td>'+wl(r.w)+'</td><td>'+r.zona+'</td><td>'+esc(r.tr)+'</td><td>'+esc(r.cod)+'</td><td>'+esc(r.nom)+'</td>'+cells(r)+'</tr>').join('')+'<tr class="tt"><td colspan="5">TOTAL</td>'+cells(sum(ROWS))+'</tr></tbody>':'';
 detail();}
 const HD=['SEMANA','CÓDIGO','TIENDA','GUÍA','FECHA CORREO','CATEGORÍA','SOLICITADO','NO ATENDIDO','ATENDIDO','PRODUCCIÓN','FILL RATE %','DÍAS ATENDIDOS (und)'];
 const line=o=>[wl(o.w),o.cod,o.nom,o.guia,dm(o.d),[...o.et].join(', '),o.pre,o.pen,o.ate,o.prod,+pct(o).toFixed(1),Object.keys(o.dias).sort().map(d=>dm(d)+' ('+Math.round(o.dias[d])+')').join(', ')];
@@ -10776,7 +10823,7 @@ function xl(name,sheets){const wb=XLSX.utils.book_new();sheets.forEach(([n,a])=>
 $('frT').addEventListener('click',e=>{const t=e.target.closest('tr[data-id]');if(!t)return;sel=t.dataset.id;detail();$('frBox').scrollIntoView({behavior:'smooth'});});
 $('frW').addEventListener('change',draw);$('frQ').addEventListener('input',draw);$('frRe').addEventListener('click',build);
 $('frX').addEventListener('click',()=>{if(!ROWS.length)return alert('No hay información para descargar.');
-xl('FILL_RATE.xlsx',[['RESUMEN',[['SEMANA','CÓDIGO','TIENDA','SOLICITADO','NO ATENDIDO','ATENDIDO','PRODUCCIÓN','FILL RATE %'],...ROWS.map(r=>[wl(r.w),r.cod,r.nom,r.pre,r.pen,r.ate,r.prod,+pct(r).toFixed(1)])]],['DETALLE',[HD,...ROWS.flatMap(r=>r.L.map(line))]]]);});
+xl('FILL_RATE.xlsx',[['RESUMEN',[['SEMANA','ZONA','RUTA / TRANSPORTE','CÓDIGO','TIENDA','SOLICITADO','NO ATENDIDO','ATENDIDO','PRODUCCIÓN','FILL RATE %'],...ROWS.map(r=>[wl(r.w),r.zona,r.tr,r.cod,r.nom,r.pre,r.pen,r.ate,r.prod,+pct(r).toFixed(1)])]],['DETALLE',[HD,...ROWS.flatMap(r=>r.L.map(line))]]]);});
 $('frDX').addEventListener('click',()=>{if(DET.length)xl('FILL_RATE_TIENDA.xlsx',[['DETALLE',[HD,...DET]]]);});
 document.querySelector('.viewtab[data-view="fillrate"]').addEventListener('click',()=>setTimeout(build,60));
 })();
